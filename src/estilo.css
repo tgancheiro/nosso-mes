@@ -1793,3 +1793,48 @@ details.cartao summary {
     cursor: pointer;
   }
 }
+
+/* Filtro de entradas/saídas no detalhe do mês (relatório anual). */
+
+.mes-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.mes-filtro {
+  display: flex;
+  gap: 8px;
+}
+
+.mes-filtro button {
+  min-height: 44px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  background: var(--cartao);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mes-filtro .filtro-entrada {
+  color: #2f7f5a;
+}
+
+.mes-filtro .filtro-saida {
+  color: #b5483c;
+}
+
+.mes-filtro .filtro-entrada.ativo {
+  background: #2f7f5a;
+  border-color: #2f7f5a;
+  color: #fff;
+}
+
+.mes-filtro .filtro-saida.ativo {
+  background: #b5483c;
+  border-color: #b5483c;
+  color: #fff;
+}

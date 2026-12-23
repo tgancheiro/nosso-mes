@@ -30,6 +30,8 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
   const anoAtual = Number(hoje().slice(0, 4))
   const [ano, setAno] = useState(anoAtual)
   const [aberto, setAberto] = useState<string | null>(null)
+  // No detalhe do mês: mostrar só entradas, só saídas ou ambos (null).
+  const [so, setSo] = useState<'entrada' | 'saida' | null>(null)
 
   const meses = Array.from({ length: 12 }, (_, i) => {
     const mes = `${ano}-${String(i + 1).padStart(2, '0')}`
@@ -157,14 +159,41 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
 
               {expandido && (
                 <div className="mes-detalhe">
-                  <p className="mes-saldo">
-                    Resultado do mês: <strong>{reais(m.saldo)}</strong>
-                  </p>
+                  <div className="mes-topo">
+                    <p className="mes-saldo">
+                      Resultado do mês: <strong>{reais(m.saldo)}</strong>
+                    </p>
+                    {!vazio && (
+                      <div className="mes-filtro">
+                        <button
+                          className={so === 'entrada' ? 'filtro-entrada ativo' : 'filtro-entrada'}
+                          aria-pressed={so === 'entrada'}
+                          onClick={() => setSo(so === 'entrada' ? null : 'entrada')}
+                        >
+                          Entradas
+                        </button>
+                        <button
+                          className={so === 'saida' ? 'filtro-saida ativo' : 'filtro-saida'}
+                          aria-pressed={so === 'saida'}
+                          onClick={() => setSo(so === 'saida' ? null : 'saida')}
+                        >
+                          Saídas
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {so && !vazio && (
+                    <p className="suave">
+                      Mostrando só {so === 'entrada' ? 'entradas' : 'saídas'}. Toque de novo no botão para ver ambos.
+                    </p>
+                  )}
                   {vazio ? (
                     <p className="suave">Nada foi recebido nem pago neste mês.</p>
                   ) : (
                     <ul className="itens">
-                      {movimentosDoMes(lancamentos, m.mes).map((mv) => (
+                      {movimentosDoMes(lancamentos, m.mes)
+                        .filter((mv) => so === null || mv.entrada === (so === 'entrada'))
+                        .map((mv) => (
                         <li key={mv.chave}>
                           <button className="item compacto" onClick={() => aoAbrir(mv.lancamentoId)}>
                             <span className="item-texto">
