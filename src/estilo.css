@@ -1570,3 +1570,24 @@ details.cartao summary {
   font-weight: 600;
   text-align: center;
 }
+
+/* Relatório geral. */
+
+.botao.compacto {
+  width: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.95rem;
+}
+
+.painel-duas.empilhada {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.painel-duas.empilhada > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}

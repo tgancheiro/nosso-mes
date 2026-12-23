@@ -39,6 +39,42 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
   const saiu = Math.round(meses.reduce((s, m) => s + m.saiu, 0) * 100) / 100
   const saldo = Math.round((entrou - saiu) * 100) / 100
 
+  // Relatório geral: soma de tudo o que já foi recebido e pago, em todos os anos.
+  const [geral, setGeral] = useState(false)
+  const pagos = lancamentos.flatMap((l) => l.pagamentos.map((p) => ({ entrada: l.tipo === 'entrada', valor: p.valor, ano: p.data.slice(0, 4) })))
+  const recebiTotal = Math.round(pagos.filter((p) => p.entrada).reduce((s, p) => s + p.valor, 0) * 100) / 100
+  const pagueiTotal = Math.round(pagos.filter((p) => !p.entrada).reduce((s, p) => s + p.valor, 0) * 100) / 100
+  const saldoTotal = Math.round((recebiTotal - pagueiTotal) * 100) / 100
+  const anos = pagos.map((p) => p.ano).sort()
+  const periodo = anos.length === 0 ? '' : anos[0] === anos[anos.length - 1] ? anos[0] : `${anos[0]} a ${anos[anos.length - 1]}`
+
+  if (geral)
+    return (
+      <main className="tela com-barra">
+        <header className="topo">
+          <h1>Relatório geral</h1>
+          <button className="botao-texto" onClick={() => setGeral(false)}>
+            ← Voltar
+          </button>
+        </header>
+        <section className="painel">
+          <span className="painel-rotulo">Resultado geral{periodo && ` · ${periodo}`}</span>
+          <strong className={saldoTotal < 0 ? 'painel-total negativo' : 'painel-total'}>{reais(saldoTotal)}</strong>
+          <div className="painel-duas empilhada">
+            <div className="painel-feito">
+              <span className="painel-rotulo">Recebi no total</span>
+              <strong>{reais(recebiTotal)}</strong>
+            </div>
+            <div className="painel-vencido">
+              <span className="painel-rotulo">Paguei no total</span>
+              <strong>{reais(pagueiTotal)}</strong>
+            </div>
+          </div>
+        </section>
+        <p className="suave centralizado">Soma de tudo o que foi efetivamente recebido e pago em todos os anos.</p>
+      </main>
+    )
+
   function mudarAno(novo: number) {
     setAno(novo)
     setAberto(null)
@@ -48,6 +84,9 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
     <main className="tela com-barra">
       <header className="topo">
         <h1>Relatório anual</h1>
+        <button className="botao secundario compacto" onClick={() => setGeral(true)}>
+          Relatório geral
+        </button>
       </header>
 
       <div className="seletor-mes">
