@@ -6,6 +6,7 @@ import { dataBR, reais } from '../formato'
 import BotaoConfirmar from './BotaoConfirmar'
 import { IconeMicrofone } from './Voz'
 import { baixarBackup, baixarPlanilha } from '../backup'
+import { apagarCopias } from '../local'
 
 type Props = {
   casa: Casa
@@ -16,12 +17,14 @@ type Props = {
   aoMudarMes: (mes: string) => void
   aoLancar: (tipo: Tipo) => void
   aoFalar: () => void
+  /** Data e hora da cópia automática guardada neste aparelho. */
+  copiaLocal: string | null
   aoAbrirBloco: (chave: string) => void
   aoAbrirSaldo: () => void
 }
 
 export default function Inicio(props: Props) {
-  const { casa, membros, meuId, dados, mes, aoMudarMes, aoLancar, aoFalar, aoAbrirBloco, aoAbrirSaldo } = props
+  const { casa, membros, meuId, dados, mes, aoMudarMes, aoLancar, aoFalar, copiaLocal, aoAbrirBloco, aoAbrirSaldo } = props
   const [backup, setBackup] = useState('')
   const [copiado, setCopiado] = useState(false)
   const [codigo, setCodigo] = useState(casa.codigo_convite)
@@ -59,7 +62,10 @@ export default function Inicio(props: Props) {
           <p className="suave">Olá, {eu?.nome ?? 'você'}</p>
           <h1>{casa.nome}</h1>
         </div>
-        <button className="botao-texto" onClick={() => supabase.auth.signOut()}>
+        <button className="botao-texto" onClick={async () => {
+            await apagarCopias()
+            await supabase.auth.signOut()
+          }}>
           Sair
         </button>
       </header>
@@ -164,9 +170,15 @@ export default function Inicio(props: Props) {
 
       <details className="cartao">
         <summary>Backup dos dados</summary>
+        <p className="copia-local">
+          {copiaLocal
+            ? `Cópia automática neste aparelho: atualizada em ${copiaLocal}.`
+            : 'Cópia automática neste aparelho: ainda não foi possível gravar.'}
+        </p>
         <p className="suave">
-          Baixa uma cópia de tudo o que está no app para este aparelho. Guarde o arquivo num lugar seu (pasta do
-          computador, pen drive, OneDrive). Com ele dá para restaurar os dados se algo acontecer com a nuvem.
+          Os dados ficam na nuvem e, a cada alteração, uma cópia é regravada em cada aparelho que usa o app. O botão
+          abaixo baixa um arquivo com tudo, para guardar fora do app (pasta do computador, pen drive, OneDrive). Com
+          ele dá para restaurar os dados se algo acontecer com a nuvem.
         </p>
         <button
           className="botao"

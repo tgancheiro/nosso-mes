@@ -1541,3 +1541,32 @@ details.cartao summary {
   border-radius: 50%;
   padding: 2px;
 }
+
+/* Meses em que saiu mais do que entrou: moldura em vermelho bem claro. */
+
+.mes-linha.negativo {
+  background: #fdf1ef;
+  border-color: #f0c9c3;
+}
+
+.mes-linha.negativo.aberto {
+  border-color: #d9776b;
+}
+
+/* Cópia local e aviso de falta de conexão. */
+
+.copia-local {
+  margin: 0;
+  font-weight: 700;
+  color: var(--marca);
+}
+
+.faixa-offline {
+  margin: 0;
+  padding: 10px 16px;
+  background: #fdf0dc;
+  border-bottom: 2px solid #e3ad62;
+  color: #2b2a26;
+  font-weight: 600;
+  text-align: center;
+}

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { Casa, Membro } from '../supabase'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { supabase, type Casa, type Membro } from '../supabase'
+import { guardarCopia, lerCopia } from '../local'
+import { dataBR } from '../formato'
 import { carregarDados, dataDeReferencia, falta, type Dados, type Tipo } from '../dados'
 import { mesAtual, montarBlocos } from '../painel'
 import Inicio from './Inicio'
@@ -31,18 +33,65 @@ export default function Principal({ casa, membros, meuId }: Props) {
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState('')
 
+  // Quando a cópia deste aparelho foi atualizada, e se a nuvem respondeu da última vez.
+  const [copiaEm, setCopiaEm] = useState<string | null>(null)
+  const [semNuvem, setSemNuvem] = useState(false)
+
   const recarregar = useCallback(async () => {
     try {
-      setDados(await carregarDados())
+      const novos = await carregarDados()
+      setDados(novos)
       setErro('')
+      setSemNuvem(false)
+      // Toda vez que os dados chegam da nuvem, a cópia local é regravada.
+      const salvoEm = await guardarCopia(casa.id, novos)
+      if (salvoEm) setCopiaEm(salvoEm)
     } catch (e) {
+      setSemNuvem(true)
       setErro(e instanceof Error ? e.message : String(e))
     }
-  }, [])
+  }, [casa.id])
 
   useEffect(() => {
+    // Abre na hora com a cópia do aparelho e, em paralelo, busca a versão da nuvem.
+    let ativo = true
+    lerCopia(casa.id).then((copia) => {
+      if (!ativo || !copia) return
+      setDados((atual) => atual ?? copia.dados)
+      setCopiaEm((atual) => atual ?? copia.salvoEm)
+    })
     recarregar()
-  }, [recarregar])
+    return () => {
+      ativo = false
+    }
+  }, [casa.id, recarregar])
+
+  // Tempo real: qualquer mudança feita em outro aparelho recarrega os dados aqui.
+  const espera = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const avisar = () => {
+      window.clearTimeout(espera.current)
+      espera.current = window.setTimeout(recarregar, 400)
+    }
+    const canal = supabase.channel(`casa-${casa.id}`)
+    for (const tabela of ['lancamentos', 'pagamentos', 'pessoas', 'categorias', 'saldos'])
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: tabela }, avisar)
+    canal.subscribe()
+    // Reforço: ao voltar para o app ou recuperar a internet, confere a nuvem de novo.
+    const aoVoltar = () => document.visibilityState === 'visible' && avisar()
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('online', avisar)
+    return () => {
+      window.clearTimeout(espera.current)
+      supabase.removeChannel(canal)
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('online', avisar)
+    }
+  }, [casa.id, recarregar])
+
+  const copiaTexto = copiaEm
+    ? `${dataBR(copiaEm.slice(0, 10))} às ${new Date(copiaEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+    : null
 
   const abrir = (s: Sobreposta) => setPilha((p) => [...p, s])
   const voltar = () => setPilha((p) => p.slice(0, -1))
@@ -154,6 +203,12 @@ export default function Principal({ casa, membros, meuId }: Props) {
 
   return (
     <>
+      {semNuvem && (
+        <p className="faixa-offline">
+          Sem conexão com a nuvem. Mostrando a cópia deste aparelho{copiaTexto ? `, de ${copiaTexto}` : ''}. Não lance
+          nada até a conexão voltar.
+        </p>
+      )}
       {aba === 'inicio' && (
         <Inicio
           casa={casa}
@@ -166,6 +221,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
           aoFalar={() => abrir({ tela: 'voz' })}
           aoAbrirBloco={(chave) => abrir({ tela: 'relatorio', chave })}
           aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
+          copiaLocal={copiaTexto}
         />
       )}
       {aba === 'entradas' && <Lista tipo="entrada" lancamentos={doAno} aoAbrir={abrirDetalhe} />}

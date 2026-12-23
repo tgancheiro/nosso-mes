@@ -97,7 +97,7 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
           return (
             <li key={m.mes}>
               <button
-                className={expandido ? 'mes-linha aberto' : 'mes-linha'}
+                className={`mes-linha${expandido ? ' aberto' : ''}${m.saiu > m.entrou ? ' negativo' : ''}`}
                 aria-expanded={expandido}
                 onClick={() => setAberto(expandido ? null : m.mes)}
               >
