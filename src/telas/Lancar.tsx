@@ -1,6 +1,17 @@
 import { useState, type FormEvent } from 'react'
-import { criarLancamento, editarLancamento, situacao, type Dados, type Lancamento, type Tipo } from '../dados'
-import { hoje, lerValor } from '../formato'
+import {
+  atualizarValor,
+  criarLancamento,
+  dataDeReferencia,
+  editarLancamento,
+  falta,
+  situacao,
+  type Dados,
+  type Lancamento,
+  type Tipo,
+} from '../dados'
+import { dataBR, hoje, lerValor, reais } from '../formato'
+import { nomeDoMes } from '../painel'
 import type { Entendido } from '../voz'
 import { IconeMicrofone } from './Voz'
 
@@ -31,6 +42,8 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
   const [observacao, setObservacao] = useState(editar?.observacao ?? '')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
+  // Lançamentos da mesma pessoa no mesmo mês, encontrados ao salvar: pede confirmação antes de duplicar.
+  const [repetidos, setRepetidos] = useState<Lancamento[] | null>(null)
 
   if (tipo === null)
     return (
@@ -61,12 +74,42 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
   const entrada = tipo === 'entrada'
   const categorias = dados.categorias.filter((c) => c.tipo === tipo)
 
-  async function enviar(e: FormEvent) {
+  function enviar(e: FormEvent) {
     e.preventDefault()
+    salvar(false)
+  }
+
+  /** Troca o valor de um lançamento que já existia, em vez de criar outro. */
+  async function trocarValor(existente: Lancamento) {
+    const numero = lerValor(valor)
+    if (numero === null) return
+    setErro('')
+    setOcupado(true)
+    try {
+      await atualizarValor(existente, numero)
+      await aoSalvar(tipo!)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e))
+      setOcupado(false)
+    }
+  }
+
+  async function salvar(confirmado: boolean) {
     const numero = lerValor(valor)
     if (numero === null) return setErro('Informe um valor maior que zero, por exemplo 50 ou 49,90.')
     if (!quitado && vencimento === '') return setErro('Informe a data de vencimento.')
     setErro('')
+    if (!editar && !confirmado) {
+      const nome = pessoa.trim().toLowerCase()
+      const mes = (quitado ? data : vencimento).slice(0, 7)
+      const iguais = nome
+        ? dados.lancamentos
+            .filter((l) => l.tipo === tipo && l.pessoa?.nome.trim().toLowerCase() === nome && dataDeReferencia(l).startsWith(mes))
+            .sort((a, b) => dataDeReferencia(a).localeCompare(dataDeReferencia(b)))
+        : []
+      if (iguais.length > 0) return setRepetidos(iguais)
+    }
+    setRepetidos(null)
     setOcupado(true)
     try {
       if (editar)
@@ -233,9 +276,41 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
         </label>
 
         {erro && <p className="erro">{erro}</p>}
-        <button className={entrada ? 'botao fundo-entrada' : 'botao fundo-saida'} disabled={ocupado}>
-          {ocupado ? 'Salvando…' : editar ? 'Salvar alterações' : 'Salvar'}
-        </button>
+        {repetidos ? (
+          <section className="repetido" role="alertdialog" aria-label="Lançamento parecido já existe">
+            <h2>
+              Já existe lançamento de “{pessoa.trim()}” em {nomeDoMes((quitado ? data : vencimento).slice(0, 7)).toLowerCase()}
+            </h2>
+            <p>Confira se não é o mesmo. Você pode trocar o valor de um que já existe ou lançar um novo.</p>
+            <ul>
+              {repetidos.map((l) => (
+                <li key={l.id}>
+                  <div>
+                    <strong>{reais(l.valor)}</strong>
+                    <span className="suave">
+                      {l.vencimento ? `vence ${dataBR(l.vencimento)}` : dataBR(l.data)} ·{' '}
+                      {falta(l) <= 0 ? (entrada ? 'recebido' : 'pago') : 'em aberto'}
+                      {l.descricao ? ` · ${l.descricao}` : ''}
+                    </span>
+                  </div>
+                  <button type="button" className="botao secundario" disabled={ocupado} onClick={() => trocarValor(l)}>
+                    Trocar este para {reais(lerValor(valor) ?? 0)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className={entrada ? 'botao fundo-entrada' : 'botao fundo-saida'} disabled={ocupado} onClick={() => salvar(true)}>
+              {ocupado ? 'Salvando…' : 'Lançar como novo'}
+            </button>
+            <button type="button" className="botao-texto" disabled={ocupado} onClick={() => setRepetidos(null)}>
+              Voltar e revisar
+            </button>
+          </section>
+        ) : (
+          <button className={entrada ? 'botao fundo-entrada' : 'botao fundo-saida'} disabled={ocupado}>
+            {ocupado ? 'Salvando…' : editar ? 'Salvar alterações' : 'Salvar'}
+          </button>
+        )}
       </form>
     </main>
   )

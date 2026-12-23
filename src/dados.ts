@@ -243,3 +243,18 @@ export async function editarLancamento(original: Lancamento, novo: NovoLancament
     if (e) throw new Error(e.message)
   }
 }
+
+/** Troca só o valor de um lançamento (ex.: a fatura do cartão mudou). Se já estava quitado, continua quitado no novo valor. */
+export async function atualizarValor(original: Lancamento, valor: number): Promise<void> {
+  const eraQuitado = situacao(original) === 'quitado'
+  if (!eraQuitado && valor < totalPago(original))
+    throw new Error('O novo valor é menor do que o que já foi pago neste lançamento.')
+  const { error } = await supabase.from('lancamentos').update({ valor }).eq('id', original.id)
+  if (error) throw new Error(error.message)
+  if (!eraQuitado || valor === original.valor) return
+  const dataPagamento = original.pagamentos[original.pagamentos.length - 1]?.data ?? original.data
+  const { error: e1 } = await supabase.from('pagamentos').delete().eq('lancamento_id', original.id)
+  if (e1) throw new Error(e1.message)
+  const { error: e2 } = await supabase.from('pagamentos').insert({ lancamento_id: original.id, valor, data: dataPagamento })
+  if (e2) throw new Error(e2.message)
+}
