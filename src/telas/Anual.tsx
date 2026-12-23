@@ -81,7 +81,7 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
   }
 
   return (
-    <main className="tela com-barra">
+    <main className="tela com-barra larga">
       <header className="topo">
         <h1>Relatório anual</h1>
         <button className="botao secundario compacto" onClick={() => setGeral(true)}>
@@ -89,6 +89,7 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
         </button>
       </header>
 
+      <div className="coluna">
       <div className="seletor-mes">
         <button aria-label="Ano anterior" onClick={() => mudarAno(ano - 1)}>
           ‹
@@ -127,6 +128,8 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
         </div>
       </section>
 
+      </div>
+      <div className="coluna">
       <h2 className="titulo-secao">Mês a mês</h2>
       <ul className="itens">
         {meses.map((m) => {
@@ -186,6 +189,7 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
           )
         })}
       </ul>
+      </div>
     </main>
   )
 }

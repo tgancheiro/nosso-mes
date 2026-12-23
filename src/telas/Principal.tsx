@@ -252,6 +252,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
           <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
+          <span className="mais-rotulo">Novo lançamento</span>
         </button>
         <button className={aba === 'saidas' ? 'ativa' : ''} onClick={() => setAba('saidas')}>
           Saídas

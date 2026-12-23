@@ -1675,3 +1675,121 @@ details.cartao summary {
 .escolha span {
   color: var(--suave);
 }
+
+/* ---------- Computador: menu lateral e conteúdo em colunas ---------- */
+
+.coluna {
+  display: contents;
+}
+
+.mais-rotulo {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .tela {
+    max-width: 640px;
+    padding-top: 32px;
+  }
+
+  .tela.centro {
+    max-width: 460px;
+  }
+
+  .tela.com-barra {
+    max-width: 760px;
+    margin-left: max(264px, calc(232px + (100vw - 232px - 760px) / 2));
+    margin-right: 32px;
+    padding-bottom: 40px;
+  }
+
+  .tela.com-barra.larga {
+    max-width: 1180px;
+    margin-left: max(264px, calc(232px + (100vw - 232px - 1180px) / 2));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px 28px;
+  }
+
+  .tela.com-barra.larga > .topo {
+    grid-column: 1 / -1;
+  }
+
+  .tela.com-barra.larga > .coluna {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .barra {
+    top: 0;
+    right: auto;
+    width: 232px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 28px 16px;
+    border-top: 0;
+    border-right: 1px solid var(--borda);
+  }
+
+  .barra::before {
+    content: 'Nosso Mês';
+    order: -2;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--marca);
+    padding: 0 12px 14px;
+  }
+
+  .barra button {
+    min-height: 48px;
+    padding: 0 14px;
+    text-align: left;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+
+  .barra button:hover {
+    background: rgba(15, 118, 110, 0.08);
+  }
+
+  .barra button.ativa {
+    background: rgba(15, 118, 110, 0.14);
+  }
+
+  .barra .mais {
+    order: -1;
+    width: auto;
+    height: 52px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1rem;
+    color: #fff;
+  }
+
+  .barra .mais:hover {
+    background: var(--marca);
+    filter: brightness(1.08);
+  }
+
+  .barra .mais svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .mais-rotulo {
+    display: inline;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}

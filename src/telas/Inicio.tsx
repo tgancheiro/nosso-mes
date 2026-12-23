@@ -70,7 +70,7 @@ export default function Inicio(props: Props) {
   }
 
   return (
-    <main className="tela com-barra">
+    <main className="tela com-barra larga">
       <header className="topo">
         <div>
           <p className="suave">Olá, {eu?.nome ?? 'você'}</p>
@@ -84,6 +84,7 @@ export default function Inicio(props: Props) {
         </button>
       </header>
 
+      <div className="coluna">
       <div className="dupla">
         <button className="botao-grande entrada" onClick={() => aoLancar('entrada')}>
           <span className="sinal">+</span>
@@ -134,6 +135,8 @@ export default function Inicio(props: Props) {
         </div>
       </section>
 
+      </div>
+      <div className="coluna">
       <Grupo
         titulo="Contas a pagar"
         blocos={aPagar}
@@ -242,6 +245,7 @@ export default function Inicio(props: Props) {
         </button>
         {backup && <p className="suave">{backup}</p>}
       </details>
+      </div>
     </main>
   )
 }
