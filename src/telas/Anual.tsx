@@ -1,0 +1,152 @@
+import { useState } from 'react'
+import { titulo, type Lancamento } from '../dados'
+import { nomeDoMes, resultadoDoMes } from '../painel'
+import { dataBR, hoje, reais } from '../formato'
+import GraficoAnual from './GraficoAnual'
+
+type Props = { lancamentos: Lancamento[]; aoAbrir: (lancamentoId: string) => void }
+
+type Movimento = { chave: string; lancamentoId: string; entrada: boolean; titulo: string; valor: number; data: string }
+
+/** Tudo o que foi efetivamente recebido ou pago no mês, em ordem de data. */
+function movimentosDoMes(lancamentos: Lancamento[], mes: string): Movimento[] {
+  return lancamentos
+    .flatMap((l) =>
+      l.pagamentos
+        .filter((p) => p.data.startsWith(mes))
+        .map((p) => ({
+          chave: p.id,
+          lancamentoId: l.id,
+          entrada: l.tipo === 'entrada',
+          titulo: titulo(l),
+          valor: p.valor,
+          data: p.data,
+        })),
+    )
+    .sort((a, b) => a.data.localeCompare(b.data))
+}
+
+export default function Anual({ lancamentos, aoAbrir }: Props) {
+  const anoAtual = Number(hoje().slice(0, 4))
+  const [ano, setAno] = useState(anoAtual)
+  const [aberto, setAberto] = useState<string | null>(null)
+
+  const meses = Array.from({ length: 12 }, (_, i) => {
+    const mes = `${ano}-${String(i + 1).padStart(2, '0')}`
+    return { mes, ...resultadoDoMes(lancamentos, mes) }
+  })
+  const entrou = Math.round(meses.reduce((s, m) => s + m.entrou, 0) * 100) / 100
+  const saiu = Math.round(meses.reduce((s, m) => s + m.saiu, 0) * 100) / 100
+  const saldo = Math.round((entrou - saiu) * 100) / 100
+
+  function mudarAno(novo: number) {
+    setAno(novo)
+    setAberto(null)
+  }
+
+  return (
+    <main className="tela com-barra">
+      <header className="topo">
+        <h1>Relatório anual</h1>
+      </header>
+
+      <div className="seletor-mes">
+        <button aria-label="Ano anterior" onClick={() => mudarAno(ano - 1)}>
+          ‹
+        </button>
+        <div>
+          <strong>{ano}</strong>
+          {ano !== anoAtual && (
+            <button className="botao-texto" onClick={() => mudarAno(anoAtual)}>
+              Voltar para {anoAtual}
+            </button>
+          )}
+        </div>
+        <button aria-label="Próximo ano" onClick={() => mudarAno(ano + 1)}>
+          ›
+        </button>
+      </div>
+
+      <GraficoAnual
+        meses={meses.map((m) => ({ mes: m.mes, nome: nomeDoMes(m.mes).split(' ')[0], entrou: m.entrou, saiu: m.saiu }))}
+        selecionado={aberto}
+        aoSelecionar={(mes) => setAberto(aberto === mes ? null : mes)}
+      />
+
+      <section className="painel">
+        <span className="painel-rotulo">Resultado de {ano}</span>
+        <strong className={saldo < 0 ? 'painel-total negativo' : 'painel-total'}>{reais(saldo)}</strong>
+        <div className="painel-duas">
+          <div className="painel-feito">
+            <span className="painel-rotulo">Recebi no ano</span>
+            <strong>{reais(entrou)}</strong>
+          </div>
+          <div className="painel-vencido">
+            <span className="painel-rotulo">Paguei no ano</span>
+            <strong>{reais(saiu)}</strong>
+          </div>
+        </div>
+      </section>
+
+      <h2 className="titulo-secao">Mês a mês</h2>
+      <ul className="itens">
+        {meses.map((m) => {
+          const expandido = aberto === m.mes
+          const vazio = m.entrou === 0 && m.saiu === 0
+          const nome = nomeDoMes(m.mes).split(' ')[0]
+          return (
+            <li key={m.mes}>
+              <button
+                className={expandido ? 'mes-linha aberto' : 'mes-linha'}
+                aria-expanded={expandido}
+                onClick={() => setAberto(expandido ? null : m.mes)}
+              >
+                <strong className="mes-nome">{nome}</strong>
+                {vazio ? (
+                  <span className="suave">sem movimento</span>
+                ) : (
+                  <span className="mes-valores">
+                    <span className="texto-ok">+ {reais(m.entrou)}</span>
+                    <span className="texto-vencido">− {reais(m.saiu)}</span>
+                  </span>
+                )}
+                <span className="mes-seta">{expandido ? '▾' : '▸'}</span>
+              </button>
+
+              {expandido && (
+                <div className="mes-detalhe">
+                  <p className="mes-saldo">
+                    Resultado do mês: <strong>{reais(m.saldo)}</strong>
+                  </p>
+                  {vazio ? (
+                    <p className="suave">Nada foi recebido nem pago neste mês.</p>
+                  ) : (
+                    <ul className="itens">
+                      {movimentosDoMes(lancamentos, m.mes).map((mv) => (
+                        <li key={mv.chave}>
+                          <button className="item compacto" onClick={() => aoAbrir(mv.lancamentoId)}>
+                            <span className="item-texto">
+                              <strong>{mv.titulo}</strong>
+                              <span className="suave">
+                                {mv.entrada ? 'recebido' : 'pago'} em {dataBR(mv.data)}
+                              </span>
+                            </span>
+                            <span className="item-valor">
+                              <strong className={mv.entrada ? 'texto-ok' : 'texto-vencido'}>
+                                {mv.entrada ? '+' : '−'} {reais(mv.valor)}
+                              </strong>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </main>
+  )
+}
