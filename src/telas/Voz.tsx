@@ -18,41 +18,21 @@ export default function Voz({ dados, aoFechar, aoEntender }: Props) {
   const reconhecedor = useRef<ReturnType<typeof criarReconhecedor>>(null)
   const ultima = useRef('')
   const [bloqueado, setBloqueado] = useState(false)
+  const [semDitado, setSemDitado] = useState(false)
 
   useEffect(() => () => reconhecedor.current?.abort(), [])
 
-  /** Faz o navegador mostrar a janela "Permitir microfone", se ele ainda não perguntou. */
-  async function pedirPermissao(): Promise<boolean> {
-    let estado = ''
-    try {
-      estado = (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state
-    } catch {
-      return true // navegador não informa: deixa o reconhecimento pedir sozinho
-    }
-    if (estado === 'granted') return true
-    if (estado === 'denied') return false
-    try {
-      const fluxo = await navigator.mediaDevices.getUserMedia({ audio: true })
-      fluxo.getTracks().forEach((t) => t.stop())
-      return true
-    } catch (e) {
-      const nome = e instanceof Error ? e.name : ''
-      if (nome === 'NotAllowedError' || nome === 'SecurityError') return false
-      // Outro problema (sem microfone, por exemplo): segue, e o reconhecimento informa o erro certo.
-      return true
-    }
-  }
-
-  async function ouvir() {
+  function ouvir() {
     if (ouvindo) return reconhecedor.current?.stop()
     setErro('')
-    if (!(await pedirPermissao())) return setBloqueado(true)
     setBloqueado(false)
+    // O reconhecimento é ligado direto no toque, sem etapa anterior: o iPhone recusa o microfone
+    // se ele for aberto antes por outro caminho ou fora do gesto de tocar.
     const r = criarReconhecedor()
     if (!r) return
     reconhecedor.current = r
     ultima.current = ''
-    setErro('')
+    setSemDitado(false)
     setFrase('')
     r.onresult = (e) => {
       const texto = Array.from(e.results, (parte) => parte[0].transcript).join(' ')
@@ -61,6 +41,7 @@ export default function Voz({ dados, aoFechar, aoEntender }: Props) {
     }
     r.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setBloqueado(true)
+      else if (e.error === 'audio-capture' && /iPhone|iPad|iPod/.test(navigator.userAgent)) setSemDitado(true)
       else if (e.error !== 'aborted') setErro(ERROS[e.error] ?? `Não foi possível ouvir (${e.error}).`)
     }
     r.onend = () => {
@@ -103,6 +84,27 @@ export default function Voz({ dados, aoFechar, aoEntender }: Props) {
       {temVoz && <p className="voz-estado">{ouvindo ? 'Ouvindo… fale agora' : 'Toque no microfone e fale'}</p>}
       {erro && <p className="erro">{erro}</p>}
       {bloqueado && <ComoLiberar aoTentar={ouvir} />}
+      {semDitado && (
+        <section className="liberar">
+          <h2>O iPhone não liberou o microfone para o app</h2>
+          <p>Confira estes pontos e toque no microfone de novo:</p>
+          <ol>
+            <li>
+              Em <b>Ajustes → Geral → Teclado</b>, ligue <b>Ativar Ditado</b>.
+            </li>
+            <li>
+              Em <b>Ajustes → Apps → Safari → Microfone</b>, escolha <b>Perguntar</b> ou <b>Permitir</b>.
+            </li>
+            <li>
+              Se você abriu pelo ícone da tela inicial, abra o endereço direto no <b>Safari</b> e teste por lá.
+            </li>
+          </ol>
+          <p>
+            Enquanto isso, toque no campo abaixo e use o <b>microfone do teclado</b> para ditar a frase: funciona do
+            mesmo jeito.
+          </p>
+        </section>
+      )}
 
       <form className="formulario" onSubmit={enviar}>
         <label>
