@@ -17,6 +17,7 @@ type Props = {
   aoMudarMes: (mes: string) => void
   aoLancar: (tipo: Tipo) => void
   aoFalar: () => void
+  aoAbrirPendentes: (tipo: Tipo) => void
   /** Data e hora da cópia automática guardada neste aparelho. */
   copiaLocal: string | null
   aoAbrirBloco: (chave: string) => void
@@ -24,7 +25,7 @@ type Props = {
 }
 
 export default function Inicio(props: Props) {
-  const { casa, membros, meuId, dados, mes, aoMudarMes, aoLancar, aoFalar, copiaLocal, aoAbrirBloco, aoAbrirSaldo } = props
+  const { casa, membros, meuId, dados, mes, aoMudarMes, aoLancar, aoFalar, aoAbrirPendentes, copiaLocal, aoAbrirBloco, aoAbrirSaldo } = props
   const [backup, setBackup] = useState('')
   const [copiado, setCopiado] = useState(false)
   const [codigo, setCodigo] = useState(casa.codigo_convite)
@@ -120,8 +121,20 @@ export default function Inicio(props: Props) {
         </div>
       </section>
 
-      <Grupo titulo="Contas a pagar" blocos={aPagar} aoAbrir={aoAbrirBloco} />
-      <Grupo titulo="A receber" blocos={aReceber} aoAbrir={aoAbrirBloco} />
+      <Grupo
+        titulo="Contas a pagar"
+        blocos={aPagar}
+        aoAbrir={aoAbrirBloco}
+        rotuloPessoas="A quem eu devo, por pessoa"
+        aoAbrirPessoas={() => aoAbrirPendentes('saida')}
+      />
+      <Grupo
+        titulo="A receber"
+        blocos={aReceber}
+        aoAbrir={aoAbrirBloco}
+        rotuloPessoas="Quem me deve, por pessoa"
+        aoAbrirPessoas={() => aoAbrirPendentes('entrada')}
+      />
 
       <button className="cartao saldo-cartao" onClick={aoAbrirSaldo}>
         <span className="titulo-secao">Saldo em conta</span>
@@ -195,7 +208,14 @@ export default function Inicio(props: Props) {
   )
 }
 
-function Grupo({ titulo, blocos, aoAbrir }: { titulo: string; blocos: Bloco[]; aoAbrir: (chave: string) => void }) {
+function Grupo(props: {
+  titulo: string
+  blocos: Bloco[]
+  aoAbrir: (chave: string) => void
+  rotuloPessoas: string
+  aoAbrirPessoas: () => void
+}) {
+  const { titulo, blocos, aoAbrir, rotuloPessoas, aoAbrirPessoas } = props
   return (
     <section className="grupo-blocos">
       <h2 className="titulo-secao">{titulo}</h2>
@@ -210,6 +230,9 @@ function Grupo({ titulo, blocos, aoAbrir }: { titulo: string; blocos: Bloco[]; a
           </button>
         ))}
       </div>
+      <button className="botao secundario" onClick={aoAbrirPessoas}>
+        {rotuloPessoas} ›
+      </button>
     </section>
   )
 }

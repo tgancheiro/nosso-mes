@@ -1591,3 +1591,17 @@ details.cartao summary {
   gap: 10px;
   padding: 12px 14px;
 }
+
+/* Pendências por pessoa. */
+
+.painel-duas .painel-falta {
+  display: grid;
+  gap: 2px;
+  border: 2px solid currentColor;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.painel-duas.empilhada > .painel-falta {
+  display: flex;
+}
