@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, type Casa, type Membro } from '../supabase'
 import { guardarCopia, lerCopia } from '../local'
 import { dataBR } from '../formato'
-import { carregarDados, dataDeReferencia, falta, type Dados, type Tipo } from '../dados'
+import { carregarDados, type Dados, type Tipo } from '../dados'
 import { mesAtual, montarBlocos } from '../painel'
 import Inicio from './Inicio'
 import Lancar from './Lancar'
@@ -209,10 +209,6 @@ export default function Principal({ casa, membros, meuId }: Props) {
 
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
 
-  // As listas mostram o ano corrente e tudo o que ainda está em aberto; anos anteriores ficam na aba Ano.
-  const anoAtual = mesAtual().slice(0, 4)
-  const doAno = dados.lancamentos.filter((l) => falta(l) > 0 || dataDeReferencia(l).startsWith(anoAtual))
-
   return (
     <>
       {semNuvem && (
@@ -237,8 +233,8 @@ export default function Principal({ casa, membros, meuId }: Props) {
           copiaLocal={copiaTexto}
         />
       )}
-      {aba === 'entradas' && <Lista tipo="entrada" lancamentos={doAno} aoAbrir={abrirDetalhe} />}
-      {aba === 'saidas' && <Lista tipo="saida" lancamentos={doAno} aoAbrir={abrirDetalhe} />}
+      {aba === 'entradas' && <Lista tipo="entrada" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} />}
+      {aba === 'saidas' && <Lista tipo="saida" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} />}
       {aba === 'ano' && <Anual lancamentos={dados.lancamentos} aoAbrir={abrirDetalhe} />}
 
       <nav className="barra">

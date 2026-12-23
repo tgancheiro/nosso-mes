@@ -10,18 +10,26 @@ import {
   type Tipo,
 } from '../dados'
 import { dataBR, reais } from '../formato'
+import { mesAtual, mudarMes, nomeDoMes } from '../painel'
 
 type Filtro = 'feito' | 'vencido' | 'afazer' | null
 
-type Props = { tipo: Tipo; lancamentos: Lancamento[]; aoAbrir: (id: string) => void }
+type Props = {
+  tipo: Tipo
+  lancamentos: Lancamento[]
+  /** Mês de referência (AAAA-MM): a lista mostra só o que vence ou foi lançado nele. */
+  mes: string
+  aoMudarMes: (mes: string) => void
+  aoAbrir: (id: string) => void
+}
 
-export default function Lista({ tipo, lancamentos, aoAbrir }: Props) {
+export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir }: Props) {
   const [recentesPrimeiro, setRecentesPrimeiro] = useState(true)
   const [filtro, setFiltro] = useState<Filtro>(null)
   const entrada = tipo === 'entrada'
 
   const itens = lancamentos
-    .filter((l) => l.tipo === tipo)
+    .filter((l) => l.tipo === tipo && dataDeReferencia(l).startsWith(mes))
     .sort((a, b) => {
       const ordem = dataDeReferencia(a).localeCompare(dataDeReferencia(b))
       return recentesPrimeiro ? -ordem : ordem
@@ -65,9 +73,26 @@ export default function Lista({ tipo, lancamentos, aoAbrir }: Props) {
         </button>
       </header>
 
+      <div className="seletor-mes">
+        <button aria-label="Mês anterior" onClick={() => aoMudarMes(mudarMes(mes, -1))}>
+          ‹
+        </button>
+        <div>
+          <strong>{nomeDoMes(mes)}</strong>
+          {mes !== mesAtual() && (
+            <button className="botao-texto" onClick={() => aoMudarMes(mesAtual())}>
+              Voltar para o mês atual
+            </button>
+          )}
+        </div>
+        <button aria-label="Próximo mês" onClick={() => aoMudarMes(mudarMes(mes, 1))}>
+          ›
+        </button>
+      </div>
+
       {itens.length === 0 ? (
-        <p className="suave">
-          Nenhuma {entrada ? 'entrada' : 'saída'} lançada ainda. Toque no + para lançar.
+        <p className="suave centralizado">
+          Nenhuma {entrada ? 'entrada' : 'saída'} em {nomeDoMes(mes).toLowerCase()}.
         </p>
       ) : (
         <>
