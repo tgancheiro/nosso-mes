@@ -2,6 +2,7 @@
 # Publica a pasta dist no ramo gh-pages (o endereço público do app).
 set -e
 cd "$(dirname "$0")"
+export PATH="$PATH:/c/Program Files/nodejs"
 npm run build
 TMP="$(mktemp -d)"
 cp -r dist/. "$TMP"
