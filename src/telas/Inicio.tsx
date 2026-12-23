@@ -30,6 +30,19 @@ export default function Inicio(props: Props) {
   const [copiado, setCopiado] = useState(false)
   const [codigo, setCodigo] = useState(casa.codigo_convite)
   const [erroCodigo, setErroCodigo] = useState('')
+  const [outroCodigo, setOutroCodigo] = useState('')
+  const [erroOutra, setErroOutra] = useState('')
+  // Só quem está sozinho numa casa ainda vazia pode trocá-la por outra.
+  const podeTrocarDeCasa = membros.length === 1 && dados.lancamentos.length === 0
+
+  async function entrarEmOutra() {
+    setErroOutra('')
+    const meuNome = membros.find((m) => m.user_id === meuId)?.nome ?? 'Eu'
+    const { error } = await supabase.rpc('entrar_na_casa', { p_codigo: outroCodigo, p_meu_nome: meuNome })
+    if (error) return setErroOutra(mensagemDeErro(error))
+    await apagarCopias()
+    window.location.reload()
+  }
   const eu = membros.find((m) => m.user_id === meuId)
 
   const resultado = resultadoDoMes(dados.lancamentos, mes)
@@ -161,7 +174,7 @@ export default function Inicio(props: Props) {
           ))}
         </ul>
         <p className="suave">
-          Para convidar alguém: a pessoa abre o aplicativo, toca em "Tenho um convite", digita este código e cria o e-mail e a senha dela.
+          Para convidar alguém: a pessoa abre o aplicativo, cria a conta dela com e-mail e senha e, na tela seguinte, toca em "Tenho um convite" e digita este código.
         </p>
         <button className="codigo-convite" onClick={copiarCodigo}>
           {codigo}
@@ -180,6 +193,31 @@ export default function Inicio(props: Props) {
           aoConfirmar={trocarCodigo}
         />
       </details>
+
+      {podeTrocarDeCasa && (
+      <details className="cartao" open>
+        <summary>Entrar em outra casa</summary>
+        <p className="suave">
+          Use isto se você criou esta casa por engano e na verdade recebeu um convite. Só funciona enquanto esta casa
+          não tiver lançamentos nem outras pessoas; ela é apagada e você passa para a casa do convite.
+        </p>
+        <label>
+          Código de convite
+          <input
+            className="codigo"
+            autoCapitalize="characters"
+            autoComplete="off"
+            maxLength={8}
+            value={outroCodigo}
+            onChange={(e) => setOutroCodigo(e.target.value.toUpperCase())}
+          />
+        </label>
+        {erroOutra && <p className="erro">{erroOutra}</p>}
+        <button className="botao secundario" disabled={outroCodigo.trim().length < 8} onClick={entrarEmOutra}>
+          Entrar na casa do convite
+        </button>
+      </details>
+      )}
 
       <details className="cartao">
         <summary>Backup dos dados</summary>

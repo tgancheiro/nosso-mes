@@ -1651,3 +1651,27 @@ details.cartao summary {
 .repetido li strong {
   font-size: 1.2rem;
 }
+
+/* Escolha depois do login: convite ou casa nova. */
+
+.escolha {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 18px;
+  min-height: 96px;
+  border: 2px solid var(--marca);
+  border-radius: 18px;
+  background: var(--cartao);
+  color: inherit;
+  cursor: pointer;
+}
+
+.escolha strong {
+  font-size: 1.25rem;
+  color: var(--marca);
+}
+
+.escolha span {
+  color: var(--suave);
+}

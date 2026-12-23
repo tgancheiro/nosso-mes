@@ -4,7 +4,7 @@ import { supabase, mensagemDeErro } from '../supabase'
 type Props = { aoConcluir: () => void; erroConvite?: string }
 
 export default function CriarCasa({ aoConcluir, erroConvite }: Props) {
-  const [modo, setModo] = useState<'criar' | 'entrar'>(erroConvite ? 'entrar' : 'criar')
+  const [modo, setModo] = useState<'escolher' | 'criar' | 'entrar'>(erroConvite ? 'entrar' : 'escolher')
   const [meuNome, setMeuNome] = useState('')
   const [nomeCasa, setNomeCasa] = useState('Nossa casa')
   const [codigo, setCodigo] = useState('')
@@ -24,6 +24,27 @@ export default function CriarCasa({ aoConcluir, erroConvite }: Props) {
     else aoConcluir()
   }
 
+  if (modo === 'escolher')
+    return (
+      <main className="tela centro">
+        <header className="marca">
+          <h1>Nosso Mês</h1>
+          <p>Conta criada. Agora escolha como você vai usar o aplicativo.</p>
+        </header>
+        <button className="escolha" onClick={() => setModo('entrar')}>
+          <strong>Tenho um convite</strong>
+          <span>Alguém da minha casa já usa o aplicativo e me passou um código.</span>
+        </button>
+        <button className="escolha" onClick={() => setModo('criar')}>
+          <strong>Criar uma casa nova</strong>
+          <span>Vou começar do zero, com os meus próprios lançamentos.</span>
+        </button>
+        <button className="botao-texto" onClick={() => supabase.auth.signOut()}>
+          Sair
+        </button>
+      </main>
+    )
+
   return (
     <main className="tela centro">
       <header className="marca">
@@ -31,16 +52,8 @@ export default function CriarCasa({ aoConcluir, erroConvite }: Props) {
         <p>Falta só ligar a sua conta a uma casa.</p>
       </header>
 
-      <div className="abas">
-        <button className={modo === 'criar' ? 'ativa' : ''} onClick={() => setModo('criar')}>
-          Criar a casa
-        </button>
-        <button className={modo === 'entrar' ? 'ativa' : ''} onClick={() => setModo('entrar')}>
-          Tenho um código
-        </button>
-      </div>
-
       <form className="cartao" onSubmit={enviar}>
+        <h2>{modo === 'criar' ? 'Criar uma casa nova' : 'Entrar com convite'}</h2>
         <label>
           Seu nome
           <input required value={meuNome} onChange={(e) => setMeuNome(e.target.value)} />
@@ -69,8 +82,8 @@ export default function CriarCasa({ aoConcluir, erroConvite }: Props) {
         </button>
       </form>
 
-      <button className="botao-texto" onClick={() => supabase.auth.signOut()}>
-        Sair
+      <button className="botao-texto" onClick={() => { setErro(''); setModo('escolher') }}>
+        ← Voltar
       </button>
     </main>
   )
