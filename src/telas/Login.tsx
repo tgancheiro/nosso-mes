@@ -25,12 +25,12 @@ export default function Login() {
     setAviso('')
     setOcupado(true)
     if (modo === 'convite') {
-      // Conta sem e-mail: fica ligada a este aparelho. O App usa o código guardado para entrar na casa.
+      // Cria a conta e já entra na casa: o App usa o código guardado assim que a sessão começa.
       guardarConvite(codigo, nome)
-      const { error } = await supabase.auth.signInAnonymously()
-      if (error) {
-        pegarConvite() // descarta: sem conta, o convite não pode ficar guardado
-        setErro(mensagemDeErro(error))
+      const { data, error } = await supabase.auth.signUp({ email, password: senha })
+      if (error || !data.session) {
+        pegarConvite() // descarta: sem sessão, o convite não pode ficar guardado
+        setErro(error ? mensagemDeErro(error) : 'Não foi possível entrar agora. Tente de novo em instantes.')
       }
     } else if (modo === 'entrar') {
       const { error } = await supabase.auth.signInWithPassword({ email, password: senha })
@@ -57,7 +57,9 @@ export default function Login() {
         {modo === 'convite' ? (
           <>
             <h2>Entrar com convite</h2>
-            <p className="suave">Digite o código que a outra pessoa da casa vê no aplicativo dela.</p>
+            <p className="suave">
+              Digite o código que a outra pessoa da casa vê no aplicativo dela e crie o seu e-mail e senha de acesso.
+            </p>
             <label>
               Código de convite
               <input
@@ -73,6 +75,21 @@ export default function Login() {
             <label>
               Seu nome
               <input required autoComplete="given-name" value={nome} onChange={(e) => setNome(e.target.value)} />
+            </label>
+            <label>
+              Seu e-mail
+              <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </label>
+            <label>
+              Crie uma senha (mínimo 6 caracteres)
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={6}
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+              />
             </label>
           </>
         ) : (

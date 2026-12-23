@@ -148,7 +148,7 @@ export default function Inicio(props: Props) {
           ))}
         </ul>
         <p className="suave">
-          Para convidar alguém: a pessoa abre o aplicativo, toca em "Tenho um convite" e digita este código.
+          Para convidar alguém: a pessoa abre o aplicativo, toca em "Tenho um convite", digita este código e cria o e-mail e a senha dela.
         </p>
         <button className="codigo-convite" onClick={copiarCodigo}>
           {codigo}
