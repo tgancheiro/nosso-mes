@@ -120,8 +120,8 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
 
   return (
     <main className="tela com-barra">
-      <header className="topo">
-        <h1 className={entrada ? 'cor-entrada' : 'cor-saida'}>{entrada ? 'Entradas' : 'Saídas'}</h1>
+      <header className={entrada ? 'topo tarja tarja-entrada' : 'topo tarja tarja-saida'}>
+        <h1>{entrada ? 'Entradas' : 'Saídas'}</h1>
       </header>
 
       <div className="seletor-mes">

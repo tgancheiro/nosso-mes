@@ -55,12 +55,14 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
   if (geral)
     return (
       <main className="tela com-barra">
-        <header className="topo">
+        <header className="topo tarja">
           <h1>Relatório geral</h1>
+        </header>
+        <div className="tarja-acao">
           <button className="botao-texto" onClick={() => setGeral(false)}>
             ← Voltar
           </button>
-        </header>
+        </div>
         <section className="painel">
           <span className="painel-rotulo">Resultado geral{periodo && ` · ${periodo}`}</span>
           <strong className={saldoTotal < 0 ? 'painel-total negativo' : 'painel-total'}>{reais(saldoTotal)}</strong>
@@ -87,12 +89,14 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
 
   return (
     <main className="tela com-barra larga">
-      <header className="topo">
+      <header className="topo tarja">
         <h1>Relatório anual</h1>
+      </header>
+      <div className="tarja-acao">
         <button className="botao secundario compacto" onClick={() => setGeral(true)}>
           Relatório geral
         </button>
-      </header>
+      </div>
 
       <div className="coluna">
       <div className="seletor-mes">

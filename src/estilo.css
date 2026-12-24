@@ -2902,3 +2902,76 @@ input[type='date']::-webkit-date-and-time-value {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+/* Tarja do título (Entradas, Saídas, Ano): faixa reta de ponta a ponta, com o título no centro. */
+
+.topo.tarja {
+  --tom: var(--marca);
+  justify-content: center;
+  margin: -24px -16px 0;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+  background: var(--cartao);
+  background: color-mix(in srgb, var(--tom) 14%, var(--cartao));
+  border-bottom: 2px solid var(--tom);
+  border-bottom-color: color-mix(in srgb, var(--tom) 55%, var(--cartao));
+  border-radius: 0;
+}
+
+.topo.tarja h1 {
+  color: var(--tom);
+  font-size: 1.45rem;
+  text-align: center;
+}
+
+.topo.tarja-entrada {
+  --tom: var(--entrada);
+}
+
+.topo.tarja-saida {
+  --tom: var(--saida);
+}
+
+.tarja-acao {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (min-width: 900px) {
+  .topo.tarja {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--tom) 55%, var(--cartao));
+    border-bottom-width: 2px;
+  }
+
+  .tela.com-barra.larga > .tarja-acao {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Abas de baixo: cada aba com moldura; a selecionada fica preenchida. */
+
+@media (max-width: 899px) {
+  .barra {
+    gap: 6px;
+  }
+
+  .barra button:not(.mais) {
+    min-height: 48px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: var(--fundo);
+  }
+
+  .barra button.ativa {
+    border-color: var(--marca);
+    background: var(--marca);
+    color: #fff;
+  }
+}
+
+@media (max-width: 899px) and (prefers-color-scheme: dark) {
+  .barra button.ativa {
+    color: #06302c;
+  }
+}
