@@ -2384,3 +2384,227 @@ details.cartao summary {
   font-weight: 700;
   fill: #3d3676;
 }
+
+/* ---------- Proporções: nada sai para fora dos quadros ---------- */
+
+label {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* No iPhone o campo de data tem largura própria e estourava o quadro. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  line-height: 54px;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+.valor-total {
+  font-size: clamp(1.5rem, 8.5vw, 2.6rem);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.valores {
+  min-width: 0;
+}
+
+.cartao,
+.cx-cartao {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cartao > p,
+.cx-mes {
+  overflow-wrap: anywhere;
+}
+
+/* Previsão: o valor grande ocupa a linha inteira; "por mês" e "tempo" dividem a de baixo. */
+.cx-previsao {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cx-previsao > div {
+  min-width: 0;
+}
+
+.cx-previsao > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.cx-previsao span {
+  font-size: 0.8rem;
+  color: #5b5f7a;
+}
+
+.cx-previsao strong {
+  font-size: clamp(0.95rem, 4.4vw, 1.15rem);
+  color: #3d3676;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cx-previsao > div:first-child strong {
+  font-size: clamp(1.1rem, 5.6vw, 1.4rem);
+}
+
+.cx-linha-mes {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+/* Modo escuro: textos dos anéis e dos gráficos que ficavam escuros sobre fundo escuro. */
+@media (prefers-color-scheme: dark) {
+  .cx-aneis .anel text,
+  .cx-com-anel .anel text {
+    fill: #d6d1f7;
+  }
+
+  .cx-aneis .anel.completo text,
+  .cx-com-anel .anel.completo text {
+    fill: #7fd0a4;
+  }
+
+  .cx-aneis .anel-fundo,
+  .cx-com-anel .anel-fundo {
+    stroke: #37345a;
+  }
+
+  .cx-rotulo-ponto {
+    fill: #d6d1f7;
+  }
+
+  .cx-rotulo-meta,
+  .cx-rotulo-mes {
+    fill: #9fb0ac;
+  }
+
+  .cx-ponto {
+    stroke: #17211f;
+  }
+
+  .cx-eixo {
+    stroke: #55625f;
+  }
+
+  .cx-linha-meta {
+    stroke: #9fb0ac;
+  }
+
+  .cx-barra {
+    background: #2a3936;
+  }
+
+  .cx-check {
+    fill: #7fd0a4;
+  }
+
+  .cx-mes {
+    color: #e0a765;
+  }
+
+  .cx-mes.batida {
+    color: #7fd0a4;
+  }
+}
+
+/* Marcos do caminho: linha do tempo no lugar do gráfico de linha. */
+.cx-marcos-titulo {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+
+.cx-marcos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cx-marcos li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 16px;
+  min-width: 0;
+}
+
+.cx-marcos li:last-child {
+  padding-bottom: 0;
+}
+
+/* Traço que liga uma bolinha à seguinte. */
+.cx-marcos li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  bottom: 0;
+  width: 2px;
+  background: var(--borda);
+}
+
+.cx-marcos li.feito:not(:last-child)::before {
+  background: #5fae84;
+}
+
+.cx-marco-bola {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--borda);
+  background: var(--cartao);
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.cx-marcos li.feito .cx-marco-bola {
+  background: #5fae84;
+  border-color: #5fae84;
+}
+
+.cx-marco-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cx-marco-texto span {
+  font-size: 0.9rem;
+  color: var(--suave);
+}
+
+.cx-marcos li.feito .cx-marco-texto strong {
+  color: #2f7f5a;
+}
+
+@media (prefers-color-scheme: dark) {
+  .cx-marcos li.feito .cx-marco-texto strong {
+    color: #7fd0a4;
+  }
+}
+
+/* Mês a mês: sempre o mês em cima e o valor embaixo, para todas as linhas ficarem iguais. */
+.cx-linha-mes:has(> .cx-mes) {
+  flex-direction: column;
+  align-items: flex-start;
+}

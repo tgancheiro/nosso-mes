@@ -11,7 +11,7 @@ import {
 import { dataBR, hoje, lerValor, mascaraValor, reais } from '../formato'
 import { mudarMes, nomeDoMes } from '../painel'
 import BotaoConfirmar from './BotaoConfirmar'
-import { Anel, GraficoEvolucao, GraficoMeses, previsao, sequencia } from './GraficosCaixinha'
+import { Anel, GraficoMeses, previsao, sequencia } from './GraficosCaixinha'
 
 type Props = {
   caixinhas: Caixinha[]
@@ -375,14 +375,30 @@ function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar:
                   {nomeDoMes(prevMaior.fim).toLowerCase()}.
                 </p>
               )}
-              <GraficoEvolucao caixinha={c} />
-              <p className="suave">Linha cheia: o que você já fez. Linha tracejada: o caminho até o fim, seguindo a meta.</p>
+              <h3 className="cx-marcos-titulo">Marcos do caminho</h3>
+              <ol className="cx-marcos">
+                {[25, 50, 75, 100].map((p) => {
+                  const ponto = (alvo * p) / 100
+                  const feito = r.acumulado >= ponto
+                  const quando = feito ? null : previsao(ponto - r.acumulado, c.meta_mensal ?? 0, r.noMes)
+                  return (
+                    <li key={p} className={feito ? 'feito' : ''}>
+                      <span className="cx-marco-bola" aria-hidden="true">{feito ? '✓' : ''}</span>
+                      <span className="cx-marco-texto">
+                        <strong>
+                          {p === 100 ? (quitar ? 'Dívida quitada' : 'Objetivo completo') : `${p}% ${quitar ? 'quitado' : 'guardado'}`}
+                        </strong>
+                        <span>
+                          {reais(ponto)} · {feito ? 'já alcançado' : quando ? `previsto para ${nomeDoMes(quando.fim).toLowerCase()}` : ''}
+                        </span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
             </>
           ) : (
-            <>
-              <p className="suave">Defina uma meta por mês em "Editar nome e metas" para ver em quanto tempo você termina.</p>
-              <GraficoEvolucao caixinha={c} />
-            </>
+            <p className="suave">Defina uma meta por mês em "Editar nome e metas" para ver em quanto tempo você termina.</p>
           )}
         </section>
       )}
