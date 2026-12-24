@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
   atualizarValor,
+  criarCategoria,
   criarLancamento,
   dataDeReferencia,
   editarLancamento,
@@ -8,6 +9,7 @@ import {
   mesAlvoDosMensais,
   situacao,
   somarMeses,
+  type Categoria,
   type Dados,
   type Lancamento,
   type Tipo,
@@ -46,6 +48,11 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
   const [totalParcelas, setTotalParcelas] = useState('')
   const [parcelaAtual, setParcelaAtual] = useState('1')
   const [ocupado, setOcupado] = useState(false)
+  const [criadas, setCriadas] = useState<Categoria[]>([])
+  const [novaCategoria, setNovaCategoria] = useState(false)
+  const [nomeCategoria, setNomeCategoria] = useState('')
+  const [criandoCategoria, setCriandoCategoria] = useState(false)
+  const [erroCategoria, setErroCategoria] = useState('')
   const [erro, setErro] = useState('')
   // Lançamentos da mesma pessoa no mesmo mês, encontrados ao salvar: pede confirmação antes de duplicar.
   const [repetidos, setRepetidos] = useState<Lancamento[] | null>(null)
@@ -77,7 +84,26 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
     )
 
   const entrada = tipo === 'entrada'
-  const categorias = dados.categorias.filter((c) => c.tipo === tipo)
+  const categorias = [...dados.categorias, ...criadas.filter((n) => !dados.categorias.some((c) => c.id === n.id))]
+    .filter((c) => c.tipo === tipo)
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+
+  async function salvarCategoria() {
+    if (!tipo || criandoCategoria) return
+    setErroCategoria('')
+    setCriandoCategoria(true)
+    try {
+      const nova = await criarCategoria(nomeCategoria, tipo, [...dados.categorias, ...criadas])
+      setCriadas((antes) => [...antes, nova])
+      setCategoriaId(nova.id)
+      setNomeCategoria('')
+      setNovaCategoria(false)
+    } catch (e) {
+      setErroCategoria(e instanceof Error ? e.message : 'Não consegui criar a categoria.')
+    } finally {
+      setCriandoCategoria(false)
+    }
+  }
 
   function enviar(e: FormEvent) {
     e.preventDefault()
@@ -245,7 +271,47 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
                 {c.nome}
               </button>
             ))}
+            {!novaCategoria && (
+              <button type="button" className="ficha ficha-nova" onClick={() => setNovaCategoria(true)}>
+                + Nova categoria
+              </button>
+            )}
           </div>
+          {novaCategoria && (
+            <div className="nova-categoria">
+              <input
+                autoFocus
+                maxLength={40}
+                placeholder="Nome da categoria. Ex.: Academia"
+                aria-label="Nome da nova categoria"
+                value={nomeCategoria}
+                onChange={(e) => setNomeCategoria(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    salvarCategoria()
+                  }
+                }}
+              />
+              <div className="nova-categoria-botoes">
+                <button type="button" className="botao compacto" disabled={criandoCategoria || nomeCategoria.trim() === ''} onClick={salvarCategoria}>
+                  {criandoCategoria ? 'Criando…' : 'Criar'}
+                </button>
+                <button
+                  type="button"
+                  className="botao secundario compacto"
+                  onClick={() => {
+                    setNovaCategoria(false)
+                    setNomeCategoria('')
+                    setErroCategoria('')
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+              {erroCategoria && <p className="erro">{erroCategoria}</p>}
+            </div>
+          )}
         </div>
 
         <div className="grupo">

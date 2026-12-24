@@ -2975,3 +2975,32 @@ input[type='date']::-webkit-date-and-time-value {
     color: #06302c;
   }
 }
+
+/* Criar categoria na tela de lançar. */
+
+.ficha-nova {
+  border-style: dashed;
+  border-color: var(--marca);
+  background: none;
+  color: var(--marca);
+}
+
+.nova-categoria {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--cartao);
+}
+
+.nova-categoria-botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.nova-categoria-botoes > button {
+  flex: 1;
+}

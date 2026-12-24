@@ -192,6 +192,21 @@ async function acharOuCriarPessoa(nome: string, pessoas: Pessoa[]): Promise<stri
   return data.id
 }
 
+/** Cria uma categoria nova na casa; se já existir uma com o mesmo nome e tipo, devolve a existente. */
+export async function criarCategoria(nome: string, tipo: Tipo, categorias: Categoria[]): Promise<Categoria> {
+  const limpo = nome.trim().replace(/\s+/g, ' ')
+  if (limpo === '') throw new Error('Escreva o nome da categoria.')
+  const existente = categorias.find((c) => c.tipo === tipo && c.nome.toLowerCase() === limpo.toLowerCase())
+  if (existente) return existente
+  const { data, error } = await supabase
+    .from('categorias')
+    .insert({ nome: limpo, tipo, palavras: [limpo.toLowerCase()] })
+    .select('id, nome, tipo, palavras')
+    .single()
+  if (error) throw new Error(error.message)
+  return data as Categoria
+}
+
 export async function criarLancamento(novo: NovoLancamento, pessoas: Pessoa[]): Promise<void> {
   const pessoaId = await acharOuCriarPessoa(novo.pessoaNome, pessoas)
   const r = novo.repetir
