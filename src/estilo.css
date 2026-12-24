@@ -2166,3 +2166,221 @@ details.cartao summary {
 .cx-resumo strong {
   font-size: 1.15rem;
 }
+
+/* ---------- Caixinhas: destaque na tela inicial e gráficos ---------- */
+
+.cx-destaque {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  background: #eeecfb;
+  border: 2px solid #c9c3ee;
+  border-radius: 18px;
+  padding: 16px;
+  color: #3d3676;
+  cursor: pointer;
+}
+
+.cx-destaque-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.cx-destaque-titulo {
+  font-size: 1.2rem;
+  color: #4a3fa3;
+}
+
+.cx-destaque-texto strong {
+  white-space: nowrap;
+}
+
+.cx-destaque-mes {
+  font-weight: 700;
+  color: #4a3fa3;
+}
+
+.cx-icone {
+  flex: none;
+  color: #7b70d0;
+}
+
+.anel {
+  flex: none;
+}
+
+.anel-fundo,
+.anel-valor {
+  fill: none;
+  stroke-width: 11;
+}
+
+.anel-fundo {
+  stroke: #dcd8f3;
+}
+
+.anel-valor {
+  stroke: #7b70d0;
+  stroke-linecap: round;
+}
+
+.anel.completo .anel-valor {
+  stroke: #5fae84;
+}
+
+.anel text {
+  font-size: 22px;
+  font-weight: 700;
+  fill: #3d3676;
+}
+
+.anel.completo text {
+  fill: #2f7f5a;
+  font-size: 30px;
+}
+
+.cx-cartao.cx-guardar {
+  border-color: #c9c3ee;
+}
+
+.cx-com-anel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cx-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cx-texto .res-linha {
+  flex-wrap: wrap;
+}
+
+.cx-aneis {
+  display: flex;
+  justify-content: space-around;
+  gap: 12px;
+}
+
+.cx-aneis > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--suave);
+}
+
+.cx-incentivo {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eeecfb;
+  color: #4a3fa3;
+  font-weight: 700;
+  text-align: center;
+}
+
+.grafico-cx {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cx-eixo {
+  stroke: #b8c0c8;
+  stroke-width: 1;
+}
+
+.cx-barra-mes {
+  fill: #a9a1e0;
+}
+
+.cx-barra-mes.bateu {
+  fill: #5fae84;
+}
+
+.cx-linha-meta {
+  stroke: #6b7280;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.cx-rotulo-meta,
+.cx-rotulo-mes {
+  font-size: 11px;
+  fill: #5b6b68;
+}
+
+.cx-check {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #2f7f5a;
+}
+
+.cx-previsao {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.cx-previsao > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #f3f2fb;
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.cx-previsao span {
+  font-size: 0.75rem;
+  color: var(--suave);
+}
+
+.cx-previsao strong {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.cx-evolucao {
+  fill: none;
+  stroke: #7b70d0;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cx-projecao {
+  stroke: #7b70d0;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+
+.cx-ponto {
+  fill: #7b70d0;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.cx-ponto.fim {
+  fill: #5fae84;
+}
+
+.cx-rotulo-ponto {
+  font-size: 12px;
+  font-weight: 700;
+  fill: #3d3676;
+}

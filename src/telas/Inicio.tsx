@@ -5,6 +5,7 @@ import { mesAtual, mudarMes, nomeDoMes, precisaDeAtencao, resultadoDoMes, resumo
 import { dataBR, reais } from '../formato'
 import BotaoConfirmar from './BotaoConfirmar'
 import { baixarBackup, baixarPlanilha } from '../backup'
+import { Anel } from './GraficosCaixinha'
 import { apagarCopias } from '../local'
 
 type Props = {
@@ -28,6 +29,9 @@ export default function Inicio(props: Props) {
   const { casa, membros, meuId, dados, mes, aoMudarMes, aoAbrirPendentes, copiaLocal, aoAbrirLista, aoAbrirLancamento, aoAbrirSaldo, aoAbrirCaixinhas } = props
   const caixinhas = dados.caixinhas ?? []
   const guardado = caixinhas.filter((c) => c.tipo === 'guardar').reduce((s, c) => s + resumoDaCaixinha(c).acumulado, 0)
+  const comMeta = caixinhas.filter((c) => c.meta_mensal)
+  const metaDoMes = comMeta.reduce((s, c) => s + (c.meta_mensal ?? 0), 0)
+  const feitoNoMes = comMeta.reduce((s, c) => s + Math.min(Math.max(0, resumoDaCaixinha(c).noMes), c.meta_mensal ?? 0), 0)
   const aQuitar = caixinhas.filter((c) => c.tipo === 'quitar').reduce((s, c) => s + resumoDaCaixinha(c).restante, 0)
   const [todaAtencao, setTodaAtencao] = useState(false)
   const [backup, setBackup] = useState('')
@@ -121,6 +125,43 @@ export default function Inicio(props: Props) {
 
       <Resumo titulo="Entradas" tipo="entrada" r={entradas} aoAbrir={() => aoAbrirLista('entrada')} />
       <Resumo titulo="Saídas" tipo="saida" r={saidas} aoAbrir={() => aoAbrirLista('saida')} />
+      <button className="cx-destaque" onClick={aoAbrirCaixinhas}>
+        <span className="cx-destaque-texto">
+          <strong className="cx-destaque-titulo">Caixinhas e metas ›</strong>
+          {caixinhas.length === 0 ? (
+            <span>Guarde dinheiro todo mês ou vá quitando a casa. Toque para criar a primeira.</span>
+          ) : (
+            <>
+              {caixinhas.some((c) => c.tipo === 'guardar') && (
+                <span>
+                  Guardado <strong>{reais(guardado)}</strong>
+                </span>
+              )}
+              {caixinhas.some((c) => c.tipo === 'quitar') && (
+                <span>
+                  Falta quitar <strong>{reais(aQuitar)}</strong>
+                </span>
+              )}
+              {metaDoMes > 0 && (
+                <span className="cx-destaque-mes">
+                  {feitoNoMes >= metaDoMes
+                    ? 'Metas do mês batidas'
+                    : `Meta do mês: faltam ${reais(metaDoMes - feitoNoMes)}`}
+                </span>
+              )}
+            </>
+          )}
+        </span>
+        {metaDoMes > 0 ? (
+          <Anel parte={feitoNoMes} todo={metaDoMes} tamanho={84} rotulo="Metas do mês" />
+        ) : (
+          <svg className="cx-icone" viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="5" />
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+          </svg>
+        )}
+      </button>
       </div>
 
       <div className="coluna">
@@ -163,24 +204,6 @@ export default function Inicio(props: Props) {
       </button>
       <button className="botao secundario" onClick={() => aoAbrirPendentes('saida')}>
         A quem eu devo, por pessoa ›
-      </button>
-
-      <button className="cartao saldo-cartao" onClick={aoAbrirCaixinhas}>
-        <span className="titulo-secao">Caixinhas e metas ›</span>
-        {caixinhas.length === 0 ? (
-          <span className="suave">Toque para criar uma caixinha de economia ou uma meta para quitar uma dívida.</span>
-        ) : (
-          <span className="cx-resumo">
-            <span>
-              Guardado <strong className="cor-entrada">{reais(guardado)}</strong>
-            </span>
-            {caixinhas.some((c) => c.tipo === 'quitar') && (
-              <span>
-                Falta quitar <strong className="cor-saida">{reais(aQuitar)}</strong>
-              </span>
-            )}
-          </span>
-        )}
       </button>
 
       <button className="cartao saldo-cartao" onClick={aoAbrirSaldo}>

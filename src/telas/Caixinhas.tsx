@@ -11,6 +11,7 @@ import {
 import { dataBR, hoje, lerValor, mascaraValor, reais } from '../formato'
 import { mudarMes, nomeDoMes } from '../painel'
 import BotaoConfirmar from './BotaoConfirmar'
+import { Anel, GraficoEvolucao, GraficoMeses, previsao, sequencia } from './GraficosCaixinha'
 
 type Props = {
   caixinhas: Caixinha[]
@@ -80,7 +81,14 @@ function Cartao({ caixinha: c, aoAbrir }: { caixinha: Caixinha; aoAbrir: () => v
   const r = resumoDaCaixinha(c)
   const quitar = c.tipo === 'quitar'
   return (
-    <button className="cx-cartao" onClick={aoAbrir}>
+    <button className={quitar ? 'cx-cartao cx-quitar' : 'cx-cartao cx-guardar'} onClick={aoAbrir}>
+      <span className="cx-com-anel">
+        <Anel
+          parte={c.meta_mensal ? r.noMes : r.acumulado}
+          todo={c.meta_mensal ?? (quitar ? (c.saldo_devedor_inicial ?? 0) : (c.meta_total ?? 0))}
+          rotulo={c.meta_mensal ? 'Meta do mês' : 'Progresso'}
+        />
+        <span className="cx-texto">
       <span className="res-linha">
         <strong>{c.nome} ›</strong>
         <strong className={quitar ? 'cor-saida' : 'cor-entrada'}>{reais(quitar ? r.restante : r.acumulado)}</strong>
@@ -105,6 +113,8 @@ function Cartao({ caixinha: c, aoAbrir }: { caixinha: Caixinha; aoAbrir: () => v
       ) : (
         <span className="cx-mes">Este mês: {reais(r.noMes)}</span>
       )}
+        </span>
+      </span>
     </button>
   )
 }
@@ -220,6 +230,33 @@ function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar:
   const r = resumoDaCaixinha(c)
   const alvo = quitar ? (c.saldo_devedor_inicial ?? 0) : (c.meta_total ?? 0)
 
+  const seguidos = sequencia(c)
+  const incentivo =
+    quitar && r.restante === 0 && alvo > 0
+      ? 'Dívida quitada. Parabéns!'
+      : !quitar && alvo > 0 && r.acumulado >= alvo
+        ? 'Objetivo alcançado. Parabéns!'
+        : seguidos >= 2
+          ? `${seguidos} meses seguidos batendo a meta. Continue assim!`
+          : c.meta_mensal && r.noMes >= c.meta_mensal
+            ? 'Meta deste mês batida. Muito bem!'
+            : c.meta_mensal && r.noMes > 0
+              ? `Você já fez ${Math.round((r.noMes / c.meta_mensal) * 100)}% da meta deste mês.`
+              : ''
+
+  const falta = quitar ? r.restante : Math.max(0, alvo - r.acumulado)
+  const prev = alvo > 0 && c.meta_mensal ? previsao(falta, c.meta_mensal, r.noMes) : null
+  // "E se": um quarto a mais por mês, arredondado para a dezena.
+  const maior = c.meta_mensal ? Math.ceil((c.meta_mensal * 1.25) / 10) * 10 : 0
+  const prevMaior = prev && maior ? previsao(falta, maior, r.noMes) : null
+  const tempo = (meses: number) => {
+    const anos = Math.floor(meses / 12)
+    const resto = meses % 12
+    const a = anos > 0 ? `${anos} ${anos === 1 ? 'ano' : 'anos'}` : ''
+    const m = resto > 0 ? `${resto} ${resto === 1 ? 'mês' : 'meses'}` : ''
+    return a && m ? `${a} e ${m}` : a || m
+  }
+
   // Últimos seis meses, do mais recente para o mais antigo.
   const meses = Array.from({ length: 6 }, (_, i) => mudarMes(hoje().slice(0, 7), -i))
   const noMes = (mes: string) =>
@@ -262,6 +299,22 @@ function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar:
 
       <section className="cartao">
         <h1>{c.nome}</h1>
+        {(alvo > 0 || c.meta_mensal) && (
+          <div className="cx-aneis">
+            {alvo > 0 && (
+              <div>
+                <Anel parte={r.acumulado} todo={alvo} tamanho={104} rotulo={quitar ? 'Dívida quitada' : 'Objetivo'} />
+                <span>{quitar ? 'da dívida quitada' : 'do objetivo'}</span>
+              </div>
+            )}
+            {c.meta_mensal && (
+              <div>
+                <Anel parte={r.noMes} todo={c.meta_mensal} tamanho={104} rotulo="Meta do mês" />
+                <span>da meta do mês</span>
+              </div>
+            )}
+          </div>
+        )}
         <div className="valores">
           <strong className={quitar ? 'valor-total cor-saida' : 'valor-total cor-entrada'}>{reais(quitar ? r.restante : r.acumulado)}</strong>
           <span className="suave">
@@ -285,9 +338,58 @@ function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar:
         ) : (
           <p className="suave">Sem meta mensal definida.</p>
         )}
+        {incentivo && <p className="cx-incentivo">{incentivo}</p>}
         <button className="botao secundario" disabled={ocupado} onClick={() => setEditando(true)}>
           Editar nome e metas
         </button>
+      </section>
+
+      {alvo > 0 && (
+        <section className="cartao">
+          <h2>Previsão</h2>
+          {falta === 0 ? (
+            <p className="cx-incentivo">{quitar ? 'Dívida quitada.' : 'Objetivo alcançado.'}</p>
+          ) : prev ? (
+            <>
+              <div className="cx-previsao">
+                <div>
+                  <span>{quitar ? 'Falta quitar' : 'Falta guardar'}</span>
+                  <strong>{reais(falta)}</strong>
+                </div>
+                <div>
+                  <span>Por mês</span>
+                  <strong>{reais(c.meta_mensal ?? 0)}</strong>
+                </div>
+                <div>
+                  <span>Tempo</span>
+                  <strong>{prev.meses} {prev.meses === 1 ? 'mês' : 'meses'}</strong>
+                </div>
+              </div>
+              <p>
+                Mantendo a meta, você termina em <strong>{nomeDoMes(prev.fim).toLowerCase()}</strong>
+                {prev.meses >= 12 ? ` (${tempo(prev.meses)})` : ''}.
+              </p>
+              {prevMaior && prevMaior.meses < prev.meses && (
+                <p className="cx-incentivo">
+                  Com {reais(maior)} por mês, termina {tempo(prev.meses - prevMaior.meses)} antes, em{' '}
+                  {nomeDoMes(prevMaior.fim).toLowerCase()}.
+                </p>
+              )}
+              <GraficoEvolucao caixinha={c} />
+              <p className="suave">Linha cheia: o que você já fez. Linha tracejada: o caminho até o fim, seguindo a meta.</p>
+            </>
+          ) : (
+            <>
+              <p className="suave">Defina uma meta por mês em "Editar nome e metas" para ver em quanto tempo você termina.</p>
+              <GraficoEvolucao caixinha={c} />
+            </>
+          )}
+        </section>
+      )}
+
+      <section className="cartao">
+        <h2>{quitar ? 'Abatido nos últimos meses' : 'Guardado nos últimos meses'}</h2>
+        <GraficoMeses caixinha={c} />
       </section>
 
       <form className="cartao" onSubmit={lancar}>
