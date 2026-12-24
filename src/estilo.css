@@ -2848,3 +2848,13 @@ input[type='date']::-webkit-date-and-time-value {
 .item-valor strong {
   font-size: clamp(1rem, 4.4vw, 1.25rem);
 }
+
+/* Selo (pago, recebido, em atraso): texto centralizado na moldura, na vertical e na horizontal. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 10px 1px;
+  line-height: 1;
+}
