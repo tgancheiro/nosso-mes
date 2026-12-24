@@ -207,6 +207,22 @@ export async function criarCategoria(nome: string, tipo: Tipo, categorias: Categ
   return data as Categoria
 }
 
+/** Categorias que já vêm com o app: não podem ser apagadas. */
+const NATIVAS = [
+  'salário', 'honorários', 'outras entradas', 'mercado', 'gasolina', 'casa', 'luz, água e internet',
+  'saúde', 'educação', 'lazer', 'cartão de crédito', 'outras saídas',
+]
+
+export function categoriaNativa(c: { nome: string }): boolean {
+  return NATIVAS.includes(c.nome.trim().toLowerCase())
+}
+
+/** Apaga uma categoria. Os lançamentos que a usavam continuam existindo, só ficam sem categoria. */
+export async function excluirCategoria(id: string): Promise<void> {
+  const { error } = await supabase.from('categorias').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
 export async function criarLancamento(novo: NovoLancamento, pessoas: Pessoa[]): Promise<void> {
   const pessoaId = await acharOuCriarPessoa(novo.pessoaNome, pessoas)
   const r = novo.repetir

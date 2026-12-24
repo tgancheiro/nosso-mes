@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import {
   atualizarValor,
+  categoriaNativa,
   criarCategoria,
   criarLancamento,
+  excluirCategoria,
   dataDeReferencia,
   editarLancamento,
   falta,
@@ -53,6 +55,8 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
   const [nomeCategoria, setNomeCategoria] = useState('')
   const [criandoCategoria, setCriandoCategoria] = useState(false)
   const [erroCategoria, setErroCategoria] = useState('')
+  const [excluindo, setExcluindo] = useState(false)
+  const [removidas, setRemovidas] = useState<string[]>([])
   const [erro, setErro] = useState('')
   // Lançamentos da mesma pessoa no mesmo mês, encontrados ao salvar: pede confirmação antes de duplicar.
   const [repetidos, setRepetidos] = useState<Lancamento[] | null>(null)
@@ -85,8 +89,26 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
 
   const entrada = tipo === 'entrada'
   const categorias = [...dados.categorias, ...criadas.filter((n) => !dados.categorias.some((c) => c.id === n.id))]
-    .filter((c) => c.tipo === tipo)
+    .filter((c) => c.tipo === tipo && !removidas.includes(c.id))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+
+  async function apagarCategoria(c: Categoria) {
+    if (categoriaNativa(c)) return
+    const usos = dados.lancamentos.filter((l) => l.categoria?.id === c.id).length
+    const aviso =
+      usos === 0
+        ? `Excluir a categoria "${c.nome}"?`
+        : `Excluir a categoria "${c.nome}"?\n\n${usos} ${usos === 1 ? 'lançamento usa' : 'lançamentos usam'} essa categoria. ${usos === 1 ? 'Ele continua' : 'Eles continuam'} no app, só ${usos === 1 ? 'fica' : 'ficam'} sem categoria. Isso não pode ser desfeito.`
+    if (!window.confirm(aviso)) return
+    setErroCategoria('')
+    try {
+      await excluirCategoria(c.id)
+      setRemovidas((antes) => [...antes, c.id])
+      if (categoriaId === c.id) setCategoriaId(null)
+    } catch (e) {
+      setErroCategoria(e instanceof Error ? e.message : 'Não consegui excluir a categoria.')
+    }
+  }
 
   async function salvarCategoria() {
     if (!tipo || criandoCategoria) return
@@ -259,19 +281,37 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
         </label>
 
         <div className="grupo">
-          <span className="rotulo">Categoria</span>
+          <div className="rotulo-linha">
+            <span className="rotulo">{excluindo ? 'Toque na categoria para excluir' : 'Categoria'}</span>
+            {categorias.some((c) => !categoriaNativa(c)) && (
+              <button
+                type="button"
+                className="botao-texto"
+                onClick={() => {
+                  setExcluindo(!excluindo)
+                  setNovaCategoria(false)
+                  setErroCategoria('')
+                }}
+              >
+                {excluindo ? 'Pronto' : 'Excluir categoria'}
+              </button>
+            )}
+          </div>
           <div className="fichas">
             {categorias.map((c) => (
               <button
                 type="button"
                 key={c.id}
-                className={categoriaId === c.id ? 'ficha ativa' : 'ficha'}
-                onClick={() => setCategoriaId(categoriaId === c.id ? null : c.id)}
+                className={excluindo ? (categoriaNativa(c) ? 'ficha ficha-fixa' : 'ficha ficha-excluir') : categoriaId === c.id ? 'ficha ativa' : 'ficha'}
+                aria-label={excluindo && !categoriaNativa(c) ? `Excluir a categoria ${c.nome}` : undefined}
+                disabled={excluindo && categoriaNativa(c)}
+                onClick={() => (excluindo ? apagarCategoria(c) : setCategoriaId(categoriaId === c.id ? null : c.id))}
               >
                 {c.nome}
+                {excluindo && !categoriaNativa(c) && <span aria-hidden="true"> ✕</span>}
               </button>
             ))}
-            {!novaCategoria && (
+            {!novaCategoria && !excluindo && (
               <button type="button" className="ficha ficha-nova" onClick={() => setNovaCategoria(true)}>
                 + Nova categoria
               </button>
@@ -309,9 +349,9 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
                   Cancelar
                 </button>
               </div>
-              {erroCategoria && <p className="erro">{erroCategoria}</p>}
             </div>
           )}
+          {erroCategoria && <p className="erro">{erroCategoria}</p>}
         </div>
 
         <div className="grupo">

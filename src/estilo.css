@@ -3004,3 +3004,23 @@ input[type='date']::-webkit-date-and-time-value {
 .nova-categoria-botoes > button {
   flex: 1;
 }
+
+/* Excluir categoria na tela de lançar. */
+
+.rotulo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ficha-excluir {
+  border-style: dashed;
+  border-color: var(--saida);
+  color: var(--saida);
+}
+
+.ficha-fixa {
+  opacity: 0.45;
+}
