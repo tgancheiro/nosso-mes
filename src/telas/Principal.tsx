@@ -17,6 +17,21 @@ import Pendentes from './Pendentes'
 import type { Entendido } from '../voz'
 
 type Aba = 'inicio' | 'entradas' | 'saidas' | 'ano'
+const ABAS: Aba[] = ['inicio', 'entradas', 'saidas', 'ano']
+
+/** Onde o dedo encostou, para saber se o gesto foi um arrasto para o lado. */
+let toque: { x: number; y: number; quando: number } | null = null
+
+/** O gesto começou em algo que já usa o arrasto lateral (painel deslizante, campo de texto)? */
+function arrastoOcupado(alvo: EventTarget | null): boolean {
+  let el = alvo instanceof Element ? alvo : null
+  while (el) {
+    if (el.matches('input, textarea, select, .deslizar-trilho')) return true
+    if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true
+    el = el.parentElement
+  }
+  return false
+}
 type Sobreposta =
   | { tela: 'lancar'; tipo: Tipo | null; falado?: Entendido }
   | { tela: 'voz' }
@@ -225,8 +240,32 @@ export default function Principal({ casa, membros, meuId }: Props) {
 
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
 
+  // Arrastar o dedo para o lado troca de aba: para a esquerda avança, para a direita volta.
+  function aoSoltar(e: React.TouchEvent) {
+    const inicio = toque
+    toque = null
+    if (!inicio) return
+    const fim = e.changedTouches[0]
+    const dx = fim.clientX - inicio.x
+    const dy = fim.clientY - inicio.y
+    if (Date.now() - inicio.quando > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return
+    const destino = ABAS[ABAS.indexOf(aba) + (dx < 0 ? 1 : -1)]
+    if (destino) {
+      setAba(destino)
+      window.scrollTo(0, 0)
+    }
+  }
+
   return (
-    <>
+    <div
+      className="abas-arrastar"
+      onTouchStart={(e) => {
+        const t = e.touches[0]
+        toque = e.touches.length === 1 && !arrastoOcupado(e.target) ? { x: t.clientX, y: t.clientY, quando: Date.now() } : null
+      }}
+      onTouchEnd={aoSoltar}
+      onTouchCancel={() => (toque = null)}
+    >
       {semNuvem && (
         <p className="faixa-offline">
           Sem conexão com a nuvem. Mostrando a cópia deste aparelho{copiaTexto ? `, de ${copiaTexto}` : ''}. Não lance
@@ -275,6 +314,6 @@ export default function Principal({ casa, membros, meuId }: Props) {
           Ano
         </button>
       </nav>
-    </>
+    </div>
   )
 }

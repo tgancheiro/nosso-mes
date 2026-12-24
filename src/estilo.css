@@ -2798,3 +2798,8 @@ input[type='date']::-webkit-date-and-time-value {
 .mes-linha.negativo .texto-vencido {
   color: #b5483c;
 }
+
+/* Invólucro das abas (só recebe o gesto de arrastar; não muda o desenho da tela). */
+.abas-arrastar {
+  display: contents;
+}
