@@ -2854,7 +2854,20 @@ input[type='date']::-webkit-date-and-time-value {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 22px;
-  padding: 0 10px 1px;
+  /* Letras minúsculas como "pago" só têm perninha para baixo; por isso sobra mais em cima.
+     A folga maior embaixo compensa e deixa a palavra no meio da moldura. */
+  padding: 3px 10px 5px;
   line-height: 1;
+  /* Mesma distância da linha de cima que o selo tinha antes. */
+  margin-top: 3px;
+}
+
+.selo.aberto {
+  color: #2f6fd6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .selo.aberto {
+    color: #7aa7ff;
+  }
 }

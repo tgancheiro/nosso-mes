@@ -263,6 +263,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
                         {rotuloParcela(l) ? ` · ${rotuloParcela(l)}` : ''}
                       </span>
                       {emAtraso(l) && <span className="selo atraso">em atraso</span>}
+                      {s === 'aberto' && !emAtraso(l) && <span className="selo aberto">em aberto</span>}
                       {s === 'quitado' && <span className="selo ok">{entrada ? 'recebido' : 'pago'}</span>}
                     </span>
                     <span className="item-valor">
@@ -275,7 +276,6 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
                           <span className="suave">falta {reais(falta(l))}</span>
                         </>
                       )}
-                      {s === 'aberto' && <span className="suave">em aberto</span>}
                     </span>
                   </button>
                   <button
