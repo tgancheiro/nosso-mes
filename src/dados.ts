@@ -27,7 +27,27 @@ export type Lancamento = {
 export type Saldo = { id: string; valor: number; data: string; observacao: string }
 
 /** `saldos` vem do mais recente para o mais antigo. */
-export type Dados = { lancamentos: Lancamento[]; pessoas: Pessoa[]; categorias: Categoria[]; saldos: Saldo[] }
+export type Aporte = { id: string; valor: number; data: string; observacao: string }
+/** Caixinha para guardar dinheiro ('guardar') ou meta para abater uma dívida ('quitar'). */
+export type Caixinha = {
+  id: string
+  nome: string
+  tipo: 'guardar' | 'quitar'
+  meta_total: number | null
+  meta_mensal: number | null
+  saldo_devedor_inicial: number | null
+  /** Do mais antigo para o mais recente. Valor negativo é retirada. */
+  aportes: Aporte[]
+}
+
+export type Dados = {
+  lancamentos: Lancamento[]
+  pessoas: Pessoa[]
+  categorias: Categoria[]
+  saldos: Saldo[]
+  /** Pode faltar em cópias locais gravadas por versões antigas do app. */
+  caixinhas?: Caixinha[]
+}
 
 /** O Supabase devolve no máximo 1000 linhas por consulta: busca os lançamentos em páginas até acabar. */
 async function todosOsLancamentos(): Promise<{ data: unknown[]; error: { message: string } | null }> {
@@ -48,7 +68,7 @@ async function todosOsLancamentos(): Promise<{ data: unknown[]; error: { message
 }
 
 export async function carregarDados(): Promise<Dados> {
-  const [l, p, c, sd] = await Promise.all([
+  const [l, p, c, sd, cx] = await Promise.all([
     todosOsLancamentos(),
     supabase.from('pessoas').select('id, nome').order('nome').limit(5000),
     supabase.from('categorias').select('id, nome, tipo, palavras').order('nome'),
@@ -57,8 +77,13 @@ export async function carregarDados(): Promise<Dados> {
       .select('id, valor, data, observacao')
       .order('data', { ascending: false })
       .order('criado_em', { ascending: false }),
+    supabase
+      .from('caixinhas')
+      .select('id, nome, tipo, meta_total, meta_mensal, saldo_devedor_inicial, aportes(id, valor, data, observacao, criado_em)')
+      .eq('arquivada', false)
+      .order('criado_em'),
   ])
-  const erro = l.error ?? p.error ?? c.error ?? sd.error
+  const erro = l.error ?? p.error ?? c.error ?? sd.error ?? cx.error
   if (erro) throw new Error(erro.message)
 
   const lancamentos = ((l.data ?? []) as unknown as Lancamento[]).map((x) => ({
@@ -69,7 +94,19 @@ export async function carregarDados(): Promise<Dados> {
       .sort((a, b) => a.data.localeCompare(b.data)),
   }))
   const saldos = ((sd.data ?? []) as Saldo[]).map((x) => ({ ...x, valor: Number(x.valor) }))
-  return { lancamentos, pessoas: p.data ?? [], categorias: (c.data ?? []) as Categoria[], saldos }
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+  const caixinhas: Caixinha[] = (cx.data ?? []).map((x) => ({
+    id: x.id,
+    nome: x.nome,
+    tipo: x.tipo,
+    meta_total: num(x.meta_total),
+    meta_mensal: num(x.meta_mensal),
+    saldo_devedor_inicial: num(x.saldo_devedor_inicial),
+    aportes: [...(x.aportes ?? [])]
+      .sort((a, b) => a.data.localeCompare(b.data) || String(a.criado_em).localeCompare(String(b.criado_em)))
+      .map((a) => ({ id: a.id, valor: Number(a.valor), data: a.data, observacao: a.observacao })),
+  }))
+  return { lancamentos, pessoas: p.data ?? [], categorias: (c.data ?? []) as Categoria[], saldos, caixinhas }
 }
 
 // ---------- Situação de um lançamento ----------
@@ -374,4 +411,43 @@ export async function encerrarSerie(l: Lancamento): Promise<void> {
   }
   const { error: e2 } = await supabase.from('lancamentos').update({ repeticao: 'encerrada' }).eq('serie', l.serie)
   if (e2) throw new Error(e2.message)
+}
+
+// ---------- Caixinhas e metas ----------
+
+/** Quanto já foi guardado ou abatido, quanto entrou neste mês e, nas dívidas, quanto falta. */
+export function resumoDaCaixinha(c: Caixinha) {
+  const soma = (itens: Aporte[]) => Math.round(itens.reduce((s, a) => s + a.valor, 0) * 100) / 100
+  const acumulado = soma(c.aportes)
+  const mes = hoje().slice(0, 7)
+  const noMes = soma(c.aportes.filter((a) => a.data.startsWith(mes)))
+  const restante = Math.max(0, Math.round(((c.saldo_devedor_inicial ?? 0) - acumulado) * 100) / 100)
+  return { acumulado, noMes, restante }
+}
+
+type CamposCaixinha = Pick<Caixinha, 'nome' | 'tipo' | 'meta_total' | 'meta_mensal' | 'saldo_devedor_inicial'>
+
+export async function criarCaixinha(campos: CamposCaixinha): Promise<void> {
+  const { error } = await supabase.from('caixinhas').insert(campos)
+  if (error) throw new Error(error.message)
+}
+
+export async function atualizarCaixinha(id: string, campos: CamposCaixinha): Promise<void> {
+  const { error } = await supabase.from('caixinhas').update(campos).eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+export async function excluirCaixinha(id: string): Promise<void> {
+  const { error } = await supabase.from('caixinhas').delete().eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+export async function criarAporte(caixinhaId: string, valor: number, data: string, observacao: string): Promise<void> {
+  const { error } = await supabase.from('aportes').insert({ caixinha_id: caixinhaId, valor, data, observacao: observacao.trim() })
+  if (error) throw new Error(error.message)
+}
+
+export async function excluirAporte(id: string): Promise<void> {
+  const { error } = await supabase.from('aportes').delete().eq('id', id)
+  if (error) throw new Error(error.message)
 }

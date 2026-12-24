@@ -2110,3 +2110,59 @@ details.cartao summary {
     display: contents;
   }
 }
+
+/* ---------- Caixinhas e metas ---------- */
+
+.cx-cartao {
+  width: 100%;
+  background: var(--cartao);
+  color: var(--texto);
+  border: 2px solid #c5cedb;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.cx-barra {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: #e7ebee;
+  overflow: hidden;
+}
+
+.cx-barra span {
+  display: block;
+  height: 100%;
+  background: #5fae84;
+}
+
+.cx-mes {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #a8672a;
+}
+
+.cx-mes.batida {
+  color: #2f7f5a;
+}
+
+.cx-linha-mes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.cx-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.cx-resumo strong {
+  font-size: 1.15rem;
+}

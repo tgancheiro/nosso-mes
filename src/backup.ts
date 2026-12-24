@@ -25,6 +25,7 @@ export function baixarBackup(casa: Casa, membros: Membro[], dados: Dados): numbe
     categorias: dados.categorias,
     saldos: dados.saldos,
     lancamentos: dados.lancamentos,
+    caixinhas: dados.caixinhas ?? [],
   }
   const texto = JSON.stringify(copia)
   baixar(`nosso-mes-backup-${hoje()}.json`, texto, 'application/json')

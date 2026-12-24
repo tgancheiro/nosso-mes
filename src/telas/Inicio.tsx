@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase, mensagemDeErro, type Casa, type Membro } from '../supabase'
-import type { Dados, Tipo } from '../dados'
+import { resumoDaCaixinha, type Dados, type Tipo } from '../dados'
 import { mesAtual, mudarMes, nomeDoMes, precisaDeAtencao, resultadoDoMes, resumoDoMes, saldoEsperado } from '../painel'
 import { dataBR, reais } from '../formato'
 import BotaoConfirmar from './BotaoConfirmar'
@@ -21,10 +21,14 @@ type Props = {
   aoAbrirLista: (tipo: Tipo) => void
   aoAbrirLancamento: (id: string) => void
   aoAbrirSaldo: () => void
+  aoAbrirCaixinhas: () => void
 }
 
 export default function Inicio(props: Props) {
-  const { casa, membros, meuId, dados, mes, aoMudarMes, aoAbrirPendentes, copiaLocal, aoAbrirLista, aoAbrirLancamento, aoAbrirSaldo } = props
+  const { casa, membros, meuId, dados, mes, aoMudarMes, aoAbrirPendentes, copiaLocal, aoAbrirLista, aoAbrirLancamento, aoAbrirSaldo, aoAbrirCaixinhas } = props
+  const caixinhas = dados.caixinhas ?? []
+  const guardado = caixinhas.filter((c) => c.tipo === 'guardar').reduce((s, c) => s + resumoDaCaixinha(c).acumulado, 0)
+  const aQuitar = caixinhas.filter((c) => c.tipo === 'quitar').reduce((s, c) => s + resumoDaCaixinha(c).restante, 0)
   const [todaAtencao, setTodaAtencao] = useState(false)
   const [backup, setBackup] = useState('')
   const [copiado, setCopiado] = useState(false)
@@ -159,6 +163,24 @@ export default function Inicio(props: Props) {
       </button>
       <button className="botao secundario" onClick={() => aoAbrirPendentes('saida')}>
         A quem eu devo, por pessoa ›
+      </button>
+
+      <button className="cartao saldo-cartao" onClick={aoAbrirCaixinhas}>
+        <span className="titulo-secao">Caixinhas e metas ›</span>
+        {caixinhas.length === 0 ? (
+          <span className="suave">Toque para criar uma caixinha de economia ou uma meta para quitar uma dívida.</span>
+        ) : (
+          <span className="cx-resumo">
+            <span>
+              Guardado <strong className="cor-entrada">{reais(guardado)}</strong>
+            </span>
+            {caixinhas.some((c) => c.tipo === 'quitar') && (
+              <span>
+                Falta quitar <strong className="cor-saida">{reais(aQuitar)}</strong>
+              </span>
+            )}
+          </span>
+        )}
       </button>
 
       <button className="cartao saldo-cartao" onClick={aoAbrirSaldo}>

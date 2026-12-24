@@ -8,6 +8,7 @@ import Inicio from './Inicio'
 import Lancar from './Lancar'
 import Lista from './Lista'
 import Detalhe from './Detalhe'
+import Caixinhas from './Caixinhas'
 import Relatorio from './Relatorio'
 import SaldoTela from './SaldoTela'
 import Anual from './Anual'
@@ -24,6 +25,7 @@ type Sobreposta =
   | { tela: 'editar'; id: string }
   | { tela: 'relatorio'; chave: string }
   | { tela: 'saldo' }
+  | { tela: 'caixinhas' }
 
 type Props = { casa: Casa; membros: Membro[]; meuId: string }
 
@@ -88,7 +90,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
       espera.current = window.setTimeout(recarregar, 400)
     }
     const canal = supabase.channel(`casa-${casa.id}`)
-    for (const tabela of ['lancamentos', 'pagamentos', 'pessoas', 'categorias', 'saldos'])
+    for (const tabela of ['lancamentos', 'pagamentos', 'pessoas', 'categorias', 'saldos', 'caixinhas', 'aportes'])
       canal.on('postgres_changes', { event: '*', schema: 'public', table: tabela }, avisar)
     canal.subscribe()
     // Reforço: ao voltar para o app ou recuperar a internet, confere a nuvem de novo.
@@ -219,6 +221,8 @@ export default function Principal({ casa, membros, meuId }: Props) {
       />
     )
 
+  if (topo?.tela === 'caixinhas') return <Caixinhas caixinhas={dados.caixinhas ?? []} aoFechar={voltar} aoMudar={recarregar} />
+
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
 
   return (
@@ -240,6 +244,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
           aoAbrirLista={(tipo) => setAba(tipo === 'entrada' ? 'entradas' : 'saidas')}
           aoAbrirLancamento={abrirDetalhe}
           aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
+          aoAbrirCaixinhas={() => abrir({ tela: 'caixinhas' })}
           aoAbrirPendentes={(tipo) => abrir({ tela: 'pendentes', tipo })}
           copiaLocal={copiaTexto}
         />
