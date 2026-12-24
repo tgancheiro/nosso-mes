@@ -3024,3 +3024,7 @@ input[type='date']::-webkit-date-and-time-value {
 .ficha-fixa {
   opacity: 0.45;
 }
+
+.ficha-excluir {
+  background: none;
+}

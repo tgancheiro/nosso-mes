@@ -283,19 +283,6 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
         <div className="grupo">
           <div className="rotulo-linha">
             <span className="rotulo">{excluindo ? 'Toque na categoria para excluir' : 'Categoria'}</span>
-            {categorias.some((c) => !categoriaNativa(c)) && (
-              <button
-                type="button"
-                className="botao-texto"
-                onClick={() => {
-                  setExcluindo(!excluindo)
-                  setNovaCategoria(false)
-                  setErroCategoria('')
-                }}
-              >
-                {excluindo ? 'Pronto' : 'Excluir categoria'}
-              </button>
-            )}
           </div>
           <div className="fichas">
             {categorias.map((c) => (
@@ -314,6 +301,23 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
             {!novaCategoria && !excluindo && (
               <button type="button" className="ficha ficha-nova" onClick={() => setNovaCategoria(true)}>
                 + Nova categoria
+              </button>
+            )}
+            {!novaCategoria && !excluindo && categorias.some((c) => !categoriaNativa(c)) && (
+              <button
+                type="button"
+                className="ficha ficha-excluir"
+                onClick={() => {
+                  setExcluindo(true)
+                  setErroCategoria('')
+                }}
+              >
+                − Excluir categoria
+              </button>
+            )}
+            {excluindo && (
+              <button type="button" className="ficha ficha-nova" onClick={() => setExcluindo(false)}>
+                Pronto
               </button>
             )}
           </div>
