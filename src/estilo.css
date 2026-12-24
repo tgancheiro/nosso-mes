@@ -2871,3 +2871,34 @@ input[type='date']::-webkit-date-and-time-value {
     color: #7aa7ff;
   }
 }
+
+/* ---------- Regra de dimensão dos quadros de resumo da tela inicial ----------
+   Os três valores dividem a largura do quadro em partes iguais, e a letra diminui
+   conforme o maior valor cresce (--n = número de caracteres dele), para nunca
+   passarem da moldura. */
+
+.res-cartao {
+  container-type: inline-size;
+}
+
+.res-partes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.res-partes > span {
+  min-width: 0;
+}
+
+.res-partes strong {
+  font-size: clamp(0.6rem, calc((100cqw - 16px) / 3 / var(--n, 12) / 0.6), 0.95rem);
+}
+
+.res-linha {
+  flex-wrap: wrap;
+}
+
+.res-sobra > strong {
+  font-size: clamp(1.4rem, 8vw, 2.1rem);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

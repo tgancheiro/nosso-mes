@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { supabase, mensagemDeErro, type Casa, type Membro } from '../supabase'
 import { resumoDaCaixinha, type Dados, type Tipo } from '../dados'
 import { mesAtual, mudarMes, nomeDoMes, precisaDeAtencao, resultadoDoMes, resumoDoMes, saldoEsperado } from '../painel'
@@ -324,7 +324,7 @@ function Resumo(props: {
         <span className="vencido" style={{ width: parte(r.vencido) }} />
         <span className="prazo" style={{ width: parte(r.noPrazo) }} />
       </span>
-      <span className="res-partes">
+      <span className="res-partes" style={{ '--n': Math.max(...[r.feito, r.vencido, r.noPrazo].map((v) => reais(v).length)) } as CSSProperties}>
         <span className="feito">
           {entrada ? 'recebido' : 'pago'}
           <strong>{reais(r.feito)}</strong>
