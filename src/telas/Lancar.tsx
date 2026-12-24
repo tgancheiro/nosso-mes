@@ -10,7 +10,7 @@ import {
   type Lancamento,
   type Tipo,
 } from '../dados'
-import { dataBR, hoje, lerValor, reais } from '../formato'
+import { dataBR, hoje, lerValor, mascaraValor, reais } from '../formato'
 import { nomeDoMes } from '../painel'
 import type { Entendido } from '../voz'
 import { IconeMicrofone } from './Voz'
@@ -31,7 +31,7 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
   const eraQuitado = editar ? situacao(editar) === 'quitado' : (falado?.quitado ?? true)
   const [tipo, setTipo] = useState<Tipo | null>(editar?.tipo ?? tipoInicial)
   const [valor, setValor] = useState(
-    editar ? editar.valor.toFixed(2).replace('.', ',') : falado?.valor ? falado.valor.toFixed(2).replace('.', ',') : '',
+    editar ? mascaraValor(editar.valor.toFixed(2)) : falado?.valor ? mascaraValor(falado.valor.toFixed(2)) : '',
   )
   const [pessoa, setPessoa] = useState(editar?.pessoa?.nome ?? falado?.pessoaNome ?? '')
   const [categoriaId, setCategoriaId] = useState<string | null>(editar?.categoria?.id ?? falado?.categoriaId ?? null)
@@ -190,11 +190,11 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
           <div className="campo-valor">
             <span>R$</span>
             <input
-              inputMode="decimal"
+              inputMode="numeric"
               placeholder="0,00"
               autoFocus={!editar}
               value={valor}
-              onChange={(e) => setValor(e.target.value)}
+              onChange={(e) => setValor(mascaraValor(e.target.value))}
             />
           </div>
         </label>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { informarSaldo, type Dados } from '../dados'
 import { saldoEsperado } from '../painel'
-import { dataBR, hoje, lerSaldo, reais } from '../formato'
+import { dataBR, hoje, lerSaldo, mascaraValor, reais } from '../formato'
 
 type Props = { dados: Dados; aoFechar: () => void; aoSalvar: () => Promise<void> }
 
@@ -72,7 +72,7 @@ export default function SaldoTela({ dados, aoFechar, aoSalvar }: Props) {
           Saldo real
           <div className="campo-valor">
             <span>R$</span>
-            <input inputMode="decimal" placeholder="0,00" value={valor} onChange={(e) => setValor(e.target.value)} />
+            <input inputMode="text" placeholder="0,00" value={valor} onChange={(e) => setValor(mascaraValor(e.target.value, true))} />
           </div>
         </label>
         {diferenca !== null &&

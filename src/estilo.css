@@ -1838,3 +1838,87 @@ details.cartao summary {
   border-color: #b5483c;
   color: #fff;
 }
+
+/* Lista: caixinha de confirmar dentro do cartão, filtros de período e botão de ordem. */
+
+.item-linha {
+  display: flex;
+  align-items: center;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.item-linha > .item {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+
+.check {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-right: 14px;
+  border: 2px solid #9aa8a5;
+  border-radius: 50%;
+  background: #fff;
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.check.marcado {
+  background: var(--entrada);
+  border-color: var(--entrada);
+}
+
+.check:disabled {
+  opacity: 0.5;
+}
+
+.filtros-periodo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.filtros-periodo > button {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 2px solid var(--borda);
+  border-radius: 999px;
+  background: var(--cartao);
+  color: var(--texto);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.filtros-periodo > button.ativo {
+  background: var(--marca);
+  border-color: var(--marca);
+  color: #fff;
+}
+
+.filtros-periodo > .ordem {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.setas {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.6rem;
+  line-height: 1.1;
+  color: #b3bebc;
+}
+
+.setas .ligada {
+  color: var(--marca);
+}

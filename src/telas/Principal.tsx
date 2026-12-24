@@ -233,8 +233,8 @@ export default function Principal({ casa, membros, meuId }: Props) {
           copiaLocal={copiaTexto}
         />
       )}
-      {aba === 'entradas' && <Lista tipo="entrada" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} />}
-      {aba === 'saidas' && <Lista tipo="saida" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} />}
+      {aba === 'entradas' && <Lista tipo="entrada" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} aoMudar={recarregar} />}
+      {aba === 'saidas' && <Lista tipo="saida" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} aoMudar={recarregar} />}
       {aba === 'ano' && <Anual lancamentos={dados.lancamentos} aoAbrir={abrirDetalhe} />}
 
       <nav className="barra">

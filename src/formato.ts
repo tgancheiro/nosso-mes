@@ -37,3 +37,27 @@ export function lerSaldo(texto: string): number | null {
   if (!Number.isFinite(n)) return null
   return Math.round(n * 100) / 100
 }
+
+/**
+ * Máscara do campo de valor: a pessoa digita só os números e a vírgula dos centavos
+ * entra sozinha. "1" vira "0,01", "150" vira "1,50", "150000" vira "1.500,00".
+ */
+export function mascaraValor(texto: string, aceitaNegativo = false): string {
+  const negativo = aceitaNegativo && /^\s*[-\u2212]/.test(texto)
+  const digitos = texto.replace(/\D/g, '').replace(/^0+/, '')
+  if (digitos === '') return negativo ? '-' : ''
+  const cheio = digitos.padStart(3, '0')
+  const inteiro = cheio.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return `${negativo ? '-' : ''}${inteiro},${cheio.slice(-2)}`
+}
+
+/** Domingo e sábado da semana de hoje, no formato AAAA-MM-DD. */
+export function semanaAtual(): [string, string] {
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const inicio = new Date()
+  inicio.setDate(inicio.getDate() - inicio.getDay())
+  const fim = new Date(inicio)
+  fim.setDate(inicio.getDate() + 6)
+  return [iso(inicio), iso(fim)]
+}

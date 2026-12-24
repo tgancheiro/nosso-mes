@@ -11,7 +11,7 @@ import {
   totalPago,
   type Lancamento,
 } from '../dados'
-import { dataBR, hoje, lerValor, reais } from '../formato'
+import { dataBR, hoje, lerValor, mascaraValor, reais } from '../formato'
 import BotaoConfirmar from './BotaoConfirmar'
 
 type Props = {
@@ -105,10 +105,10 @@ export default function Detalhe({ lancamento: l, aoFechar, aoEditar, aoMudar, ao
             <div className="campo-valor">
               <span>R$</span>
               <input
-                inputMode="decimal"
-                placeholder={resta.toFixed(2).replace('.', ',')}
+                inputMode="numeric"
+                placeholder={mascaraValor(resta.toFixed(2))}
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
+                onChange={(e) => setValor(mascaraValor(e.target.value))}
               />
             </div>
           </label>
