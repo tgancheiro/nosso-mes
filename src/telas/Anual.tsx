@@ -3,6 +3,7 @@ import { titulo, type Lancamento } from '../dados'
 import { nomeDoMes, resultadoDoMes } from '../painel'
 import { dataBR, hoje, reais } from '../formato'
 import GraficoAnual from './GraficoAnual'
+import GraficoGastos, { coresDasCategorias, gastosPagos } from './GraficoGastos'
 
 type Props = { lancamentos: Lancamento[]; aoAbrir: (lancamentoId: string) => void }
 
@@ -43,6 +44,7 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
 
   // Relatório geral: soma de tudo o que já foi recebido e pago, em todos os anos.
   const [geral, setGeral] = useState(false)
+  const cores = coresDasCategorias(lancamentos)
   const pagos = lancamentos.flatMap((l) => l.pagamentos.map((p) => ({ entrada: l.tipo === 'entrada', valor: p.valor, ano: p.data.slice(0, 4) })))
   const recebiTotal = Math.round(pagos.filter((p) => p.entrada).reduce((s, p) => s + p.valor, 0) * 100) / 100
   const pagueiTotal = Math.round(pagos.filter((p) => !p.entrada).reduce((s, p) => s + p.valor, 0) * 100) / 100
@@ -74,6 +76,7 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
           </div>
         </section>
         <p className="suave centralizado">Soma de tudo o que foi efetivamente recebido e pago em todos os anos.</p>
+        <GraficoGastos titulo={`No que foi gasto${periodo && ` · ${periodo}`}`} gastos={gastosPagos(lancamentos, '')} cores={cores} />
       </main>
     )
 
@@ -129,6 +132,8 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
           </div>
         </div>
       </section>
+
+      <GraficoGastos titulo={`No que foi gasto em ${ano}`} gastos={gastosPagos(lancamentos, String(ano))} cores={cores} vazio="Nada foi pago neste ano." />
 
       </div>
       <div className="coluna">
@@ -186,6 +191,9 @@ export default function Anual({ lancamentos, aoAbrir }: Props) {
                     <p className="suave">
                       Mostrando só {so === 'entrada' ? 'entradas' : 'saídas'}. Toque de novo no botão para ver ambos.
                     </p>
+                  )}
+                  {m.saiu > 0 && so !== 'entrada' && (
+                    <GraficoGastos titulo={`No que foi gasto em ${nome.toLowerCase()}`} gastos={gastosPagos(lancamentos, m.mes)} cores={cores} />
                   )}
                   {vazio ? (
                     <p className="suave">Nada foi recebido nem pago neste mês.</p>

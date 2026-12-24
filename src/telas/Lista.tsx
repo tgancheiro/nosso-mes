@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   dataDeReferencia,
   emAtraso,
@@ -14,6 +14,7 @@ import {
 } from '../dados'
 import { dataBR, hoje, reais, semanaAtual } from '../formato'
 import { mesAtual, mudarMes, nomeDoMes } from '../painel'
+import GraficoGastos, { coresDasCategorias, gastosPrevistos } from './GraficoGastos'
 
 type Filtro = 'feito' | 'vencido' | 'afazer' | null
 type Periodo = 'dia' | 'semana' | null
@@ -147,6 +148,18 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
       )}
 
       {itens.length > 0 && (
+        <Deslizar
+          nomes={['Resumo', 'Por categoria']}
+          extra={
+            entrada ? null : (
+              <GraficoGastos
+                titulo={`Saídas de ${nomeDoMes(mes).toLowerCase()}`}
+                gastos={gastosPrevistos(lancamentos, mes)}
+                cores={coresDasCategorias(lancamentos)}
+              />
+            )
+          }
+        >
           <section className="painel">
             <span className="painel-rotulo">
               Previsão de {entrada ? 'entrada' : 'saída'} · {itens.length}{' '}
@@ -184,6 +197,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
               </button>
             </div>
           </section>
+        </Deslizar>
       )}
 
       <div className="filtros-periodo">
@@ -281,5 +295,58 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
         </>
       )}
     </main>
+  )
+}
+
+/**
+ * Duas telas lado a lado que a pessoa arrasta com o dedo: a principal e a `extra`.
+ * Sem `extra`, mostra só a principal, sem nada para arrastar.
+ */
+function Deslizar({ children, extra, nomes }: { children: ReactNode; extra: ReactNode; nomes: [string, string] }) {
+  const trilho = useRef<HTMLDivElement>(null)
+  const [pagina, setPagina] = useState(0)
+  const [altura, setAltura] = useState<number | undefined>(undefined)
+
+  // A altura acompanha a tela que está à mostra, para não sobrar espaço vazio embaixo da menor.
+  useEffect(() => {
+    const el = trilho.current
+    if (!el) return
+    const medir = () => setAltura((el.children[pagina] as HTMLElement | undefined)?.offsetHeight)
+    medir()
+    const observador = new ResizeObserver(medir)
+    for (const filho of el.children) observador.observe(filho)
+    return () => observador.disconnect()
+  }, [pagina, extra])
+
+  if (!extra) return <>{children}</>
+
+  function ir(n: number) {
+    const el = trilho.current
+    if (el) el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="deslizar">
+      <div
+        className="deslizar-trilho"
+        ref={trilho}
+        style={{ height: altura }}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
+          if (n !== pagina) setPagina(n)
+        }}
+      >
+        <div>{children}</div>
+        <div>{extra}</div>
+      </div>
+      <div className="deslizar-pontos">
+        {nomes.map((nome, i) => (
+          <button key={nome} className={pagina === i ? 'ativo' : ''} aria-pressed={pagina === i} onClick={() => ir(i)}>
+            {nome}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }

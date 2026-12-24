@@ -2608,3 +2608,193 @@ input[type='date']::-webkit-date-and-time-value {
   flex-direction: column;
   align-items: flex-start;
 }
+
+/* ---------- Gráfico redondo de gastos por categoria (superfície clara fixa) ---------- */
+
+.pizza {
+  background: #ffffff;
+  color: #2b2a26;
+  border: 2px solid #c5cedb;
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pizza-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.pizza-titulo {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5b6770;
+}
+
+.pizza-topo strong {
+  font-size: 1.25rem;
+}
+
+.pizza-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.pizza-corpo svg {
+  width: min(190px, 60%);
+  height: auto;
+  flex: none;
+}
+
+.pizza-corpo path {
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.pizza-centro-numero {
+  font-size: 30px;
+  font-weight: 700;
+  fill: #2b2a26;
+}
+
+.pizza-centro-rotulo {
+  font-size: 11px;
+  fill: #5b6770;
+}
+
+.pizza-legenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.pizza-legenda li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto 3.2em;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+.pizza-cor {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.pizza-nome {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.pizza-valor {
+  white-space: nowrap;
+  color: #4a545c;
+}
+
+.pizza-pct {
+  text-align: right;
+}
+
+.pizza-vazio {
+  margin: 0;
+  color: #5b6770;
+}
+
+@media (min-width: 900px) {
+  .pizza-corpo {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .pizza-corpo svg {
+    width: 170px;
+  }
+}
+
+/* ---------- Painel que arrasta para o lado ---------- */
+
+.deslizar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.deslizar-trilho {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  transition: height 0.2s ease;
+}
+
+.deslizar-trilho::-webkit-scrollbar {
+  display: none;
+}
+
+.deslizar-trilho > div {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.deslizar-trilho .painel {
+  box-shadow: none;
+}
+
+.deslizar-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.deslizar-pontos button {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: transparent;
+  color: var(--suave);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.deslizar-pontos button.ativo {
+  background: var(--marca);
+  border-color: var(--marca);
+  color: #fff;
+}
+
+/* Mês negativo no modo escuro: o fundo é claro, então o nome precisa de letra escura. */
+.mes-linha.negativo,
+.mes-linha.negativo .mes-nome,
+.mes-linha.negativo .mes-seta {
+  color: #2b2a26;
+}
+
+.mes-linha.negativo .texto-ok {
+  color: #2f7f5a;
+}
+
+.mes-linha.negativo .texto-vencido {
+  color: #b5483c;
+}
