@@ -5,6 +5,7 @@ import {
   excluirPagamento,
   falta,
   registrarPagamento,
+  rotuloParcela,
   situacao,
   titulo,
   totalPago,
@@ -245,6 +246,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
                         {l.vencimento ? 'vence ' : ''}
                         {dataBR(dataDeReferencia(l))}
                         {l.categoria ? ` · ${l.categoria.nome}` : ''}
+                        {rotuloParcela(l) ? ` · ${rotuloParcela(l)}` : ''}
                       </span>
                       {emAtraso(l) && <span className="selo atraso">em atraso</span>}
                       {s === 'quitado' && <span className="selo ok">{entrada ? 'recebido' : 'pago'}</span>}

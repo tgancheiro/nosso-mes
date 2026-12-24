@@ -16,6 +16,12 @@ export type Lancamento = {
   pessoa: Pessoa | null
   categoria: { id: string; nome: string } | null
   pagamentos: Pagamento[]
+  /** Repetição: 'mensal' se renova sozinha; 'parcelado' tem fim; 'encerrada' foi parada à mão. */
+  repeticao: 'mensal' | 'parcelado' | 'encerrada' | null
+  /** Identificador comum a todos os lançamentos da mesma repetição. */
+  serie: string | null
+  parcela: number | null
+  total_parcelas: number | null
 }
 
 export type Saldo = { id: string; valor: number; data: string; observacao: string }
@@ -31,7 +37,7 @@ async function todosOsLancamentos(): Promise<{ data: unknown[]; error: { message
     const r = await supabase
       .from('lancamentos')
       .select(
-        'id, tipo, descricao, valor, data, vencimento, observacao, pessoa:pessoas(id, nome), categoria:categorias(id, nome), pagamentos(id, valor, data, observacao)',
+        'id, tipo, descricao, valor, data, vencimento, observacao, repeticao, serie, parcela, total_parcelas, pessoa:pessoas(id, nome), categoria:categorias(id, nome), pagamentos(id, valor, data, observacao)',
       )
       .order('id')
       .range(inicio, inicio + PAGINA - 1)
@@ -110,6 +116,33 @@ export type NovoLancamento = {
   vencimento: string | null
   observacao: string
   quitado: boolean
+  /** Só na criação: projeta o lançamento para os meses seguintes. */
+  repetir?: Repetir
+}
+
+export type Repetir = { tipo: 'mensal' } | { tipo: 'parcelado'; atual: number; total: number }
+
+/** Quantos meses à frente os lançamentos mensais ficam projetados. */
+export const MESES_A_FRENTE = 6
+
+/** Soma meses a uma data AAAA-MM-DD. Dia 31 em mês curto vira o último dia do mês. */
+export function somarMeses(iso: string, meses: number): string {
+  const [ano, mes, dia] = iso.split('-').map(Number)
+  const primeiro = new Date(ano, mes - 1 + meses, 1)
+  const ultimoDia = new Date(primeiro.getFullYear(), primeiro.getMonth() + 1, 0).getDate()
+  const m = String(primeiro.getMonth() + 1).padStart(2, '0')
+  return `${primeiro.getFullYear()}-${m}-${String(Math.min(dia, ultimoDia)).padStart(2, '0')}`
+}
+
+/** Último mês (AAAA-MM) que os mensais devem alcançar hoje. */
+export function mesAlvoDosMensais(): string {
+  return somarMeses(`${hoje().slice(0, 7)}-01`, MESES_A_FRENTE).slice(0, 7)
+}
+
+/** "mensal", "2/4" ou vazio: o que aparece ao lado do lançamento que se repete. */
+export function rotuloParcela(l: Lancamento): string {
+  if (l.parcela && l.total_parcelas) return `${l.parcela}/${l.total_parcelas}`
+  return l.repeticao === 'mensal' ? 'mensal' : ''
 }
 
 async function acharOuCriarPessoa(nome: string, pessoas: Pessoa[]): Promise<string | null> {
@@ -124,21 +157,41 @@ async function acharOuCriarPessoa(nome: string, pessoas: Pessoa[]): Promise<stri
 
 export async function criarLancamento(novo: NovoLancamento, pessoas: Pessoa[]): Promise<void> {
   const pessoaId = await acharOuCriarPessoa(novo.pessoaNome, pessoas)
+  const r = novo.repetir
+  const serie = r ? crypto.randomUUID() : null
+  const primeira = r ? (r.tipo === 'parcelado' ? r.atual : 1) : null
+  const comum = {
+    tipo: novo.tipo,
+    valor: novo.valor,
+    pessoa_id: pessoaId,
+    categoria_id: novo.categoriaId,
+    descricao: novo.descricao.trim(),
+    repeticao: r?.tipo ?? null,
+    serie,
+    total_parcelas: r?.tipo === 'parcelado' ? r.total : null,
+  }
   const { data, error } = await supabase
     .from('lancamentos')
-    .insert({
-      tipo: novo.tipo,
-      valor: novo.valor,
-      pessoa_id: pessoaId,
-      categoria_id: novo.categoriaId,
-      descricao: novo.descricao.trim(),
-      data: novo.data,
-      vencimento: novo.vencimento,
-      observacao: novo.observacao.trim(),
-    })
+    .insert({ ...comum, data: novo.data, vencimento: novo.vencimento, observacao: novo.observacao.trim(), parcela: primeira })
     .select('id')
     .single()
   if (error) throw new Error(error.message)
+
+  if (r && primeira !== null) {
+    // As seguintes ficam em aberto, uma por mês, no mesmo dia.
+    const base = novo.vencimento ?? novo.data
+    const alvo = mesAlvoDosMensais()
+    const seguintes = []
+    for (let i = 1; ; i++) {
+      const quando = somarMeses(base, i)
+      if (r.tipo === 'parcelado' ? primeira + i > r.total : quando.slice(0, 7) > alvo) break
+      seguintes.push({ ...comum, data: hoje(), vencimento: quando, parcela: primeira + i })
+    }
+    if (seguintes.length > 0) {
+      const { error: erroSg } = await supabase.from('lancamentos').insert(seguintes)
+      if (erroSg) throw new Error(`O primeiro lançamento foi salvo, mas os meses seguintes não: ${erroSg.message}`)
+    }
+  }
 
   if (novo.quitado) {
     const { error: erroPg } = await supabase
@@ -256,5 +309,69 @@ export async function atualizarValor(original: Lancamento, valor: number): Promi
   const { error: e1 } = await supabase.from('pagamentos').delete().eq('lancamento_id', original.id)
   if (e1) throw new Error(e1.message)
   const { error: e2 } = await supabase.from('pagamentos').insert({ lancamento_id: original.id, valor, data: dataPagamento })
+  if (e2) throw new Error(e2.message)
+}
+
+// ---------- Repetições ----------
+
+/**
+ * Estica os lançamentos mensais até seis meses à frente do mês atual.
+ * Roda ao abrir o aplicativo; devolve quantos lançamentos criou.
+ */
+export async function renovarMensais(lancamentos: Lancamento[]): Promise<number> {
+  const series = new Map<string, Lancamento[]>()
+  for (const l of lancamentos) {
+    if (!l.serie || l.parcela === null) continue
+    series.set(l.serie, [...(series.get(l.serie) ?? []), l])
+  }
+  const alvo = mesAlvoDosMensais()
+  const novos = []
+  for (const [serie, itens] of series) {
+    if (itens.some((l) => l.repeticao !== 'mensal')) continue
+    itens.sort((a, b) => a.parcela! - b.parcela!)
+    const primeiro = itens[0]
+    const ultimo = itens[itens.length - 1]
+    for (let p = ultimo.parcela! + 1; ; p++) {
+      const quando = somarMeses(dataDeReferencia(primeiro), p - primeiro.parcela!)
+      if (quando.slice(0, 7) > alvo) break
+      novos.push({
+        tipo: ultimo.tipo,
+        valor: ultimo.valor,
+        pessoa_id: ultimo.pessoa?.id ?? null,
+        categoria_id: ultimo.categoria?.id ?? null,
+        descricao: ultimo.descricao,
+        repeticao: 'mensal',
+        serie,
+        parcela: p,
+        data: hoje(),
+        vencimento: quando,
+      })
+    }
+  }
+  if (novos.length === 0) return 0
+  // Se outro aparelho já criou a mesma parcela, a repetida é ignorada.
+  const { error } = await supabase.from('lancamentos').upsert(novos, { onConflict: 'serie,parcela', ignoreDuplicates: true })
+  if (error) throw new Error(error.message)
+  return novos.length
+}
+
+/**
+ * Para uma repetição a partir deste lançamento: apaga os seguintes que ainda não
+ * tiveram pagamento e impede que os mensais voltem a ser criados.
+ */
+export async function encerrarSerie(l: Lancamento): Promise<void> {
+  if (!l.serie || l.parcela === null) return
+  const { data, error } = await supabase
+    .from('lancamentos')
+    .select('id, pagamentos(id)')
+    .eq('serie', l.serie)
+    .gt('parcela', l.parcela)
+  if (error) throw new Error(error.message)
+  const semPagamento = (data ?? []).filter((x) => (x.pagamentos ?? []).length === 0).map((x) => x.id)
+  if (semPagamento.length > 0) {
+    const { error: e } = await supabase.from('lancamentos').delete().in('id', semPagamento)
+    if (e) throw new Error(e.message)
+  }
+  const { error: e2 } = await supabase.from('lancamentos').update({ repeticao: 'encerrada' }).eq('serie', l.serie)
   if (e2) throw new Error(e2.message)
 }

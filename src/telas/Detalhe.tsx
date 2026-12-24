@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import {
   emAtraso,
+  encerrarSerie,
   excluirLancamento,
   excluirPagamento,
   falta,
   registrarPagamento,
+  rotuloParcela,
   salvarObservacao,
   situacao,
   titulo,
@@ -77,6 +79,7 @@ export default function Detalhe({ lancamento: l, aoFechar, aoEditar, aoMudar, ao
           {l.descricao && l.pessoa ? `${l.descricao} · ` : ''}
           {l.categoria ? `${l.categoria.nome} · ` : ''}
           {l.vencimento ? `vence ${dataBR(l.vencimento)}` : dataBR(l.data)}
+          {rotuloParcela(l) ? ` · ${rotuloParcela(l)}` : ''}
         </p>
         {emAtraso(l) && <span className="selo atraso">em atraso</span>}
 
@@ -178,6 +181,25 @@ export default function Detalhe({ lancamento: l, aoFechar, aoEditar, aoMudar, ao
       </section>
 
       {erro && <p className="erro">{erro}</p>}
+
+      {l.serie && (l.repeticao === 'mensal' || l.repeticao === 'parcelado') && (
+        <BotaoConfirmar
+          rotulo={l.repeticao === 'mensal' ? 'Parar de repetir todo mês' : 'Cancelar as próximas parcelas'}
+          pergunta={
+            l.repeticao === 'mensal'
+              ? 'Parar esta repetição? Os meses seguintes a este que ainda não tiveram pagamento serão apagados, e o aplicativo não cria mais nenhum. Este lançamento e os anteriores ficam como estão.'
+              : 'Cancelar as parcelas depois desta? As que ainda não tiveram pagamento serão apagadas. Esta parcela e as anteriores ficam como estão.'
+          }
+          confirmar={l.repeticao === 'mensal' ? 'Sim, parar' : 'Sim, cancelar'}
+          desabilitado={ocupado}
+          aoConfirmar={() =>
+            executar(async () => {
+              await encerrarSerie(l)
+              await aoMudar()
+            })
+          }
+        />
+      )}
 
       <BotaoConfirmar
         rotulo="Excluir lançamento"

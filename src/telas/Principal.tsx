@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, type Casa, type Membro } from '../supabase'
 import { guardarCopia, lerCopia } from '../local'
 import { dataBR } from '../formato'
-import { carregarDados, type Dados, type Tipo } from '../dados'
+import { carregarDados, renovarMensais, type Dados, type Tipo } from '../dados'
 import { mesAtual, montarBlocos } from '../painel'
 import Inicio from './Inicio'
 import Lancar from './Lancar'
@@ -39,9 +39,21 @@ export default function Principal({ casa, membros, meuId }: Props) {
   const [copiaEm, setCopiaEm] = useState<string | null>(null)
   const [semNuvem, setSemNuvem] = useState(false)
 
+  // Os mensais são esticados uma vez por abertura do aplicativo.
+  const renovado = useRef(false)
+
   const recarregar = useCallback(async () => {
     try {
-      const novos = await carregarDados()
+      let novos = await carregarDados()
+      if (!renovado.current) {
+        renovado.current = true
+        try {
+          if ((await renovarMensais(novos.lancamentos)) > 0) novos = await carregarDados()
+        } catch {
+          // Sem conexão ou sem permissão: tenta de novo na próxima carga.
+          renovado.current = false
+        }
+      }
       setDados(novos)
       setErro('')
       setSemNuvem(false)

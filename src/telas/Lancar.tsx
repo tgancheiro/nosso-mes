@@ -5,7 +5,9 @@ import {
   dataDeReferencia,
   editarLancamento,
   falta,
+  mesAlvoDosMensais,
   situacao,
+  somarMeses,
   type Dados,
   type Lancamento,
   type Tipo,
@@ -40,6 +42,9 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
   const [data, setData] = useState(editar?.data ?? hoje())
   const [vencimento, setVencimento] = useState(editar?.vencimento ?? '')
   const [observacao, setObservacao] = useState(editar?.observacao ?? '')
+  const [repeticao, setRepeticao] = useState<'unico' | 'mensal' | 'parcelado'>('unico')
+  const [totalParcelas, setTotalParcelas] = useState('')
+  const [parcelaAtual, setParcelaAtual] = useState('1')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   // Lançamentos da mesma pessoa no mesmo mês, encontrados ao salvar: pede confirmação antes de duplicar.
@@ -98,6 +103,13 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
     const numero = lerValor(valor)
     if (numero === null) return setErro('Informe um valor maior que zero, por exemplo 50 ou 49,90.')
     if (!quitado && vencimento === '') return setErro('Informe a data de vencimento.')
+    const total = Number(totalParcelas)
+    const atual = Number(parcelaAtual)
+    if (!editar && repeticao === 'parcelado') {
+      if (!Number.isInteger(total) || total < 2 || total > 360) return setErro('Informe o número de parcelas (de 2 a 360).')
+      if (!Number.isInteger(atual) || atual < 1 || atual > total)
+        return setErro('A parcela atual precisa ficar entre 1 e o número de parcelas.')
+    }
     setErro('')
     if (!editar && !confirmado) {
       const nome = pessoa.trim().toLowerCase()
@@ -141,6 +153,12 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
             vencimento: quitado ? null : vencimento,
             observacao,
             quitado,
+            repetir:
+              repeticao === 'mensal'
+                ? { tipo: 'mensal' }
+                : repeticao === 'parcelado'
+                  ? { tipo: 'parcelado', atual, total }
+                  : undefined,
           },
           dados.pessoas,
         )
@@ -259,6 +277,68 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
             Vencimento
             <input type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
           </label>
+        )}
+
+        {!editar && (
+          <div className="grupo">
+            <span className="rotulo">Parcela</span>
+            <div className="abas tres">
+              <button type="button" className={repeticao === 'unico' ? 'ativa' : ''} onClick={() => setRepeticao('unico')}>
+                Único
+              </button>
+              <button type="button" className={repeticao === 'mensal' ? 'ativa' : ''} onClick={() => setRepeticao('mensal')}>
+                Mensal
+              </button>
+              <button
+                type="button"
+                className={repeticao === 'parcelado' ? 'ativa' : ''}
+                onClick={() => setRepeticao('parcelado')}
+              >
+                Parcelado
+              </button>
+            </div>
+            {repeticao === 'mensal' && (
+              <p className="suave">
+                Repete todo mês no mesmo dia. Já ficam lançados os meses até {nomeDoMes(mesAlvoDosMensais()).toLowerCase()}, e a
+                cada mês que passa o aplicativo acrescenta mais um.
+              </p>
+            )}
+            {repeticao === 'parcelado' && (
+              <>
+                <div className="dupla-campos">
+                  <label>
+                    Número de parcelas
+                    <input
+                      inputMode="numeric"
+                      placeholder="Ex.: 6"
+                      value={totalParcelas}
+                      onChange={(e) => setTotalParcelas(e.target.value.replace(/\D/g, ''))}
+                    />
+                  </label>
+                  <label>
+                    Esta é a parcela nº
+                    <input
+                      inputMode="numeric"
+                      value={parcelaAtual}
+                      onChange={(e) => setParcelaAtual(e.target.value.replace(/\D/g, ''))}
+                    />
+                  </label>
+                </div>
+                {Number(totalParcelas) >= 2 &&
+                  Number(parcelaAtual) >= 1 &&
+                  Number(parcelaAtual) <= Number(totalParcelas) &&
+                  (quitado ? data : vencimento) !== '' && (
+                    <p className="suave">
+                      {Number(totalParcelas) - Number(parcelaAtual) + 1 === 1
+                        ? 'É a última parcela: será criado só este lançamento.'
+                        : `Serão criados ${Number(totalParcelas) - Number(parcelaAtual) + 1} lançamentos de ${reais(lerValor(valor) ?? 0)}, um por mês, da parcela ${parcelaAtual}/${totalParcelas} até a ${totalParcelas}/${totalParcelas}, em ${nomeDoMes(
+                            somarMeses(quitado ? data : vencimento, Number(totalParcelas) - Number(parcelaAtual)).slice(0, 7),
+                          ).toLowerCase()}.`}
+                    </p>
+                  )}
+              </>
+            )}
+          </div>
         )}
 
         <label>
