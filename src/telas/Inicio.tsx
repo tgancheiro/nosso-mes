@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { supabase, mensagemDeErro, type Casa, type Membro } from '../supabase'
 import type { Dados, Tipo } from '../dados'
-import { mesAtual, montarBlocos, mudarMes, nomeDoMes, resultadoDoMes, saldoEsperado, type Bloco } from '../painel'
+import { mesAtual, mudarMes, nomeDoMes, precisaDeAtencao, resultadoDoMes, resumoDoMes, saldoEsperado } from '../painel'
 import { dataBR, reais } from '../formato'
 import BotaoConfirmar from './BotaoConfirmar'
-import { IconeMicrofone } from './Voz'
 import { baixarBackup, baixarPlanilha } from '../backup'
 import { apagarCopias } from '../local'
 
@@ -15,17 +14,18 @@ type Props = {
   dados: Dados
   mes: string
   aoMudarMes: (mes: string) => void
-  aoLancar: (tipo: Tipo) => void
-  aoFalar: () => void
   aoAbrirPendentes: (tipo: Tipo) => void
   /** Data e hora da cópia automática guardada neste aparelho. */
   copiaLocal: string | null
-  aoAbrirBloco: (chave: string) => void
+  /** Abre a aba Entradas ou Saídas no mês escolhido. */
+  aoAbrirLista: (tipo: Tipo) => void
+  aoAbrirLancamento: (id: string) => void
   aoAbrirSaldo: () => void
 }
 
 export default function Inicio(props: Props) {
-  const { casa, membros, meuId, dados, mes, aoMudarMes, aoLancar, aoFalar, aoAbrirPendentes, copiaLocal, aoAbrirBloco, aoAbrirSaldo } = props
+  const { casa, membros, meuId, dados, mes, aoMudarMes, aoAbrirPendentes, copiaLocal, aoAbrirLista, aoAbrirLancamento, aoAbrirSaldo } = props
+  const [todaAtencao, setTodaAtencao] = useState(false)
   const [backup, setBackup] = useState('')
   const [copiado, setCopiado] = useState(false)
   const [codigo, setCodigo] = useState(casa.codigo_convite)
@@ -46,8 +46,12 @@ export default function Inicio(props: Props) {
   const eu = membros.find((m) => m.user_id === meuId)
 
   const resultado = resultadoDoMes(dados.lancamentos, mes)
-  const aPagar = montarBlocos(dados.lancamentos, 'saida', mes)
-  const aReceber = montarBlocos(dados.lancamentos, 'entrada', mes)
+  const entradas = resumoDoMes(dados.lancamentos, 'entrada', mes)
+  const saidas = resumoDoMes(dados.lancamentos, 'saida', mes)
+  const sobraPrevista = Math.round((entradas.total - saidas.total) * 100) / 100
+  const atencao = precisaDeAtencao(dados.lancamentos)
+  const LIMITE_ATENCAO = 3
+  const atencaoVisivel = todaAtencao ? atencao : atencao.slice(0, LIMITE_ATENCAO)
   const saldo = saldoEsperado(dados)
 
   async function copiarCodigo() {
@@ -85,22 +89,6 @@ export default function Inicio(props: Props) {
       </header>
 
       <div className="coluna">
-      <div className="dupla">
-        <button className="botao-grande entrada" onClick={() => aoLancar('entrada')}>
-          <span className="sinal">+</span>
-          Entrou dinheiro
-        </button>
-        <button className="botao-grande saida" onClick={() => aoLancar('saida')}>
-          <span className="sinal">−</span>
-          Saiu dinheiro
-        </button>
-      </div>
-
-      <button className="botao-voz" onClick={aoFalar}>
-        <IconeMicrofone />
-        Falar um lançamento
-      </button>
-
       <div className="seletor-mes">
         <button aria-label="Mês anterior" onClick={() => aoMudarMes(mudarMes(mes, -1))}>
           ‹
@@ -118,39 +106,60 @@ export default function Inicio(props: Props) {
         </button>
       </div>
 
-      <section className="painel">
-        <span className="painel-rotulo">Resultado do mês</span>
-        <strong className={resultado.saldo < 0 ? 'painel-total negativo' : 'painel-total'}>
-          {reais(resultado.saldo)}
-        </strong>
-        <div className="painel-duas">
-          <div className="painel-feito">
-            <span className="painel-rotulo">Entrou</span>
-            <strong>{reais(resultado.entrou)}</strong>
-          </div>
-          <div className="painel-vencido">
-            <span className="painel-rotulo">Saiu</span>
-            <strong>{reais(resultado.saiu)}</strong>
-          </div>
-        </div>
+      <section className="res-sobra">
+        <span className="res-rotulo">Sobra prevista do mês</span>
+        <strong className={sobraPrevista < 0 ? 'negativo' : ''}>{reais(sobraPrevista)}</strong>
+        <span className="suave">
+          Até agora: entrou {reais(resultado.entrou)}, saiu {reais(resultado.saiu)}, {resultado.saldo < 0 ? 'faltam' : 'sobram'}{' '}
+          {reais(Math.abs(resultado.saldo))}
+        </span>
       </section>
 
+      <Resumo titulo="Entradas" tipo="entrada" r={entradas} aoAbrir={() => aoAbrirLista('entrada')} />
+      <Resumo titulo="Saídas" tipo="saida" r={saidas} aoAbrir={() => aoAbrirLista('saida')} />
       </div>
+
       <div className="coluna">
-      <Grupo
-        titulo="Contas a pagar"
-        blocos={aPagar}
-        aoAbrir={aoAbrirBloco}
-        rotuloPessoas="A quem eu devo, por pessoa"
-        aoAbrirPessoas={() => aoAbrirPendentes('saida')}
-      />
-      <Grupo
-        titulo="A receber"
-        blocos={aReceber}
-        aoAbrir={aoAbrirBloco}
-        rotuloPessoas="Quem me deve, por pessoa"
-        aoAbrirPessoas={() => aoAbrirPendentes('entrada')}
-      />
+      <section className="res-atencao">
+        <div className="cabeca-lista">
+          <h2 className="titulo-secao">Precisa de atenção</h2>
+          {atencao.length > LIMITE_ATENCAO && (
+            <button className="botao-texto" onClick={() => setTodaAtencao(!todaAtencao)}>
+              {todaAtencao ? 'Ver menos' : `Ver tudo (${atencao.length})`}
+            </button>
+          )}
+        </div>
+        {atencao.length === 0 && <p className="suave">Nada vencido e nada vencendo nos próximos 7 dias.</p>}
+        <ul className="itens">
+          {atencaoVisivel.map((a) => (
+            <li key={a.id}>
+              <button className="item compacto" onClick={() => aoAbrirLancamento(a.id)}>
+                <span className="item-texto">
+                  <strong>{a.titulo}</strong>
+                  <span className={a.dias < 0 ? 'res-vencido' : 'res-prazo'}>
+                    {a.tipo === 'entrada' ? 'a receber' : 'a pagar'} ·{' '}
+                    {a.dias < 0
+                      ? `venceu há ${-a.dias} ${a.dias === -1 ? 'dia' : 'dias'}`
+                      : a.dias === 0
+                        ? 'vence hoje'
+                        : `vence em ${a.dias} ${a.dias === 1 ? 'dia' : 'dias'}`}
+                  </span>
+                </span>
+                <span className="item-valor">
+                  <strong className={a.tipo === 'entrada' ? 'cor-entrada' : 'cor-saida'}>{reais(a.valor)}</strong>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <button className="botao secundario" onClick={() => aoAbrirPendentes('entrada')}>
+        Quem me deve, por pessoa ›
+      </button>
+      <button className="botao secundario" onClick={() => aoAbrirPendentes('saida')}>
+        A quem eu devo, por pessoa ›
+      </button>
 
       <button className="cartao saldo-cartao" onClick={aoAbrirSaldo}>
         <span className="titulo-secao">Saldo em conta</span>
@@ -250,31 +259,40 @@ export default function Inicio(props: Props) {
   )
 }
 
-function Grupo(props: {
+function Resumo(props: {
   titulo: string
-  blocos: Bloco[]
-  aoAbrir: (chave: string) => void
-  rotuloPessoas: string
-  aoAbrirPessoas: () => void
+  tipo: Tipo
+  r: { total: number; feito: number; vencido: number; noPrazo: number; quantidade: number }
+  aoAbrir: () => void
 }) {
-  const { titulo, blocos, aoAbrir, rotuloPessoas, aoAbrirPessoas } = props
+  const { titulo, tipo, r, aoAbrir } = props
+  const entrada = tipo === 'entrada'
+  const parte = (v: number) => `${r.total > 0 ? (v / r.total) * 100 : 0}%`
   return (
-    <section className="grupo-blocos">
-      <h2 className="titulo-secao">{titulo}</h2>
-      <div className="blocos">
-        {blocos.map((b) => (
-          <button key={b.chave} className={`bloco tom-${b.tom}`} onClick={() => aoAbrir(b.chave)}>
-            <span className="bloco-rotulo">{b.rotulo}</span>
-            <strong>{reais(b.total)}</strong>
-            <span className="bloco-qtd">
-              {b.linhas.length === 0 ? 'nenhum' : b.linhas.length === 1 ? '1 item' : `${b.linhas.length} itens`} ›
-            </span>
-          </button>
-        ))}
-      </div>
-      <button className="botao secundario" onClick={aoAbrirPessoas}>
-        {rotuloPessoas} ›
-      </button>
-    </section>
+    <button className="res-cartao" onClick={aoAbrir}>
+      <span className="res-linha">
+        <strong className={entrada ? 'cor-entrada' : 'cor-saida'}>{titulo} ›</strong>
+        <strong>{reais(r.total)}</strong>
+      </span>
+      <span className="res-barra" aria-hidden="true">
+        <span className="feito" style={{ width: parte(r.feito) }} />
+        <span className="vencido" style={{ width: parte(r.vencido) }} />
+        <span className="prazo" style={{ width: parte(r.noPrazo) }} />
+      </span>
+      <span className="res-partes">
+        <span className="feito">
+          {entrada ? 'recebido' : 'pago'}
+          <strong>{reais(r.feito)}</strong>
+        </span>
+        <span className="vencido">
+          vencido
+          <strong>{reais(r.vencido)}</strong>
+        </span>
+        <span className="prazo">
+          {entrada ? 'a receber' : 'a pagar'}
+          <strong>{reais(r.noPrazo)}</strong>
+        </span>
+      </span>
+    </button>
   )
 }

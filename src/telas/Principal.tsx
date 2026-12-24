@@ -237,9 +237,8 @@ export default function Principal({ casa, membros, meuId }: Props) {
           dados={dados}
           mes={mes}
           aoMudarMes={setMes}
-          aoLancar={(tipo) => abrir({ tela: 'lancar', tipo })}
-          aoFalar={() => abrir({ tela: 'voz' })}
-          aoAbrirBloco={(chave) => abrir({ tela: 'relatorio', chave })}
+          aoAbrirLista={(tipo) => setAba(tipo === 'entrada' ? 'entradas' : 'saidas')}
+          aoAbrirLancamento={abrirDetalhe}
           aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
           aoAbrirPendentes={(tipo) => abrir({ tela: 'pendentes', tipo })}
           copiaLocal={copiaTexto}
@@ -257,10 +256,12 @@ export default function Principal({ casa, membros, meuId }: Props) {
           Entradas
         </button>
         <button className="mais" aria-label="Novo lançamento" onClick={() => abrir({ tela: 'lancar', tipo: null })}>
-          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span className="mais-rotulo">Novo lançamento</span>
+          <span className="mais-circulo">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span className="mais-rotulo">Lançar</span>
         </button>
         <button className={aba === 'saidas' ? 'ativa' : ''} onClick={() => setAba('saidas')}>
           Saídas

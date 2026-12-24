@@ -1,4 +1,15 @@
-import { emAtraso, falta, situacao, titulo, type Dados, type Lancamento, type Saldo, type Tipo } from './dados'
+import {
+  dataDeReferencia,
+  emAtraso,
+  falta,
+  situacao,
+  titulo,
+  totalPago,
+  type Dados,
+  type Lancamento,
+  type Saldo,
+  type Tipo,
+} from './dados'
 import { dataBR, hoje } from './formato'
 
 export type Tom = 'ok' | 'vencido' | 'alerta' | 'neutro'
@@ -145,4 +156,37 @@ export function saldoEsperado(dados: Dados): { base: Saldo; entrou: number; saiu
   const entrou = movimento(dados.lancamentos, 'entrada', depois)
   const saiu = movimento(dados.lancamentos, 'saida', depois)
   return { base, entrou, saiu, esperado: Math.round((base.valor + entrou - saiu) * 100) / 100 }
+}
+
+// ---------- Resumo da tela inicial ----------
+
+const centavos = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * Previsão de um tipo no mês, igual à das telas Entradas e Saídas: o que vence ou foi
+ * lançado no mês, dividido em feito, vencido e ainda no prazo.
+ */
+export function resumoDoMes(lancamentos: Lancamento[], tipo: Tipo, mes: string) {
+  const itens = lancamentos.filter((l) => l.tipo === tipo && dataDeReferencia(l).startsWith(mes))
+  const total = centavos(itens.reduce((s, l) => s + l.valor, 0))
+  const feito = centavos(itens.reduce((s, l) => s + Math.min(totalPago(l), l.valor), 0))
+  const vencido = centavos(itens.filter(emAtraso).reduce((s, l) => s + falta(l), 0))
+  return { total, feito, vencido, noPrazo: Math.max(0, centavos(total - feito - vencido)), quantidade: itens.length }
+}
+
+export type Atencao = { id: string; titulo: string; tipo: Tipo; valor: number; data: string; dias: number }
+
+/** O que está vencido (de qualquer mês) ou vence nos próximos 7 dias, do mais antigo para o mais novo. */
+export function precisaDeAtencao(lancamentos: Lancamento[]): Atencao[] {
+  const dia = hoje()
+  const limite = somarDias(dia, 7)
+  const emDias = (iso: string) => {
+    const [a, m, d] = iso.split('-').map(Number)
+    const [a2, m2, d2] = dia.split('-').map(Number)
+    return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(a2, m2 - 1, d2)) / 86400000)
+  }
+  return lancamentos
+    .filter((l) => situacao(l) !== 'quitado' && l.vencimento !== null && l.vencimento <= limite)
+    .map((l) => ({ id: l.id, titulo: titulo(l), tipo: l.tipo, valor: falta(l), data: l.vencimento!, dias: emDias(l.vencimento!) }))
+    .sort((a, b) => a.data.localeCompare(b.data))
 }

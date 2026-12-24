@@ -1935,3 +1935,178 @@ details.cartao summary {
   gap: 10px;
   align-items: end;
 }
+
+/* ---------- Tela inicial: resumo do mês ---------- */
+
+.res-sobra,
+.res-cartao {
+  width: 100%;
+  background: var(--cartao);
+  color: var(--texto);
+  border: 2px solid #c5cedb;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.res-sobra {
+  align-items: center;
+  text-align: center;
+  background: #fcf8ee;
+  border-color: #ece2c8;
+}
+
+.res-rotulo {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--suave);
+}
+
+.res-sobra > strong {
+  font-size: 2.1rem;
+  line-height: 1.1;
+  color: var(--entrada);
+}
+
+.res-sobra > strong.negativo {
+  color: var(--saida);
+}
+
+.res-sobra .suave {
+  font-size: 0.85rem;
+}
+
+.res-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 1.15rem;
+}
+
+.res-barra {
+  display: flex;
+  height: 12px;
+  margin: 4px 0;
+  border-radius: 999px;
+  background: #e7ebee;
+  overflow: hidden;
+}
+
+.res-barra .feito {
+  background: #5fae84;
+}
+
+.res-barra .vencido {
+  background: #d9776b;
+}
+
+.res-barra .prazo {
+  background: #e3ad62;
+}
+
+.res-partes {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.res-partes > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.res-partes > span:nth-child(2) {
+  text-align: center;
+}
+
+.res-partes > span:nth-child(3) {
+  text-align: right;
+}
+
+.res-partes strong {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.res-partes .feito {
+  color: #2f7f5a;
+}
+
+.res-partes .vencido,
+.res-vencido {
+  color: #b5483c;
+}
+
+.res-partes .prazo,
+.res-prazo {
+  color: #a8672a;
+}
+
+.res-vencido,
+.res-prazo {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.res-atencao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Botão do meio: círculo verde com a palavra "Lançar" embaixo. */
+
+@media (max-width: 899px) {
+  .barra .mais {
+    width: auto;
+    height: auto;
+    min-height: 56px;
+    padding: 0 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: none;
+    box-shadow: none;
+    border-radius: 12px;
+    color: var(--entrada);
+    font-size: 0.8rem;
+    line-height: 1.1;
+  }
+
+  .mais-circulo {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--entrada);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 10px rgb(47 127 90 / 0.3);
+  }
+
+  .mais-rotulo {
+    display: block;
+    font-weight: 700;
+  }
+
+  .tela.com-barra {
+    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 900px) {
+  .barra .mais,
+  .barra .mais:hover {
+    background: var(--entrada);
+  }
+
+  .mais-circulo {
+    display: contents;
+  }
+}
