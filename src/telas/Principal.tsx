@@ -20,13 +20,25 @@ type Aba = 'inicio' | 'entradas' | 'saidas' | 'ano'
 const ABAS: Aba[] = ['inicio', 'entradas', 'saidas', 'ano']
 
 /** Onde o dedo encostou, para saber se o gesto foi um arrasto para o lado. */
-let toque: { x: number; y: number; quando: number } | null = null
+let toque: { x: number; y: number; quando: number; ponta: 'inicio' | 'fim' | 'meio' | null } | null = null
+
+/**
+ * Se o toque começou no painel deslizante, diz em que ponta ele estava: no começo
+ * (primeira tela), no fim (última) ou no meio. Fora do painel, devolve null.
+ */
+function pontaDoPainel(alvo: EventTarget | null): 'inicio' | 'fim' | 'meio' | null {
+  const trilho = alvo instanceof Element ? alvo.closest('.deslizar-trilho') : null
+  if (!trilho) return null
+  if (trilho.scrollLeft >= trilho.scrollWidth - trilho.clientWidth - 4) return 'fim'
+  return trilho.scrollLeft <= 4 ? 'inicio' : 'meio'
+}
 
 /** O gesto começou em algo que já usa o arrasto lateral (painel deslizante, campo de texto)? */
 function arrastoOcupado(alvo: EventTarget | null): boolean {
   let el = alvo instanceof Element ? alvo : null
   while (el) {
-    if (el.matches('input, textarea, select, .deslizar-trilho')) return true
+    if (el.matches('input, textarea, select')) return true
+    if (el.matches('.deslizar-trilho')) return false
     if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true
     el = el.parentElement
   }
@@ -249,6 +261,8 @@ export default function Principal({ casa, membros, meuId }: Props) {
     const dx = fim.clientX - inicio.x
     const dy = fim.clientY - inicio.y
     if (Date.now() - inicio.quando > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return
+    // No painel deslizante o arrasto primeiro troca a tela do painel; só na ponta ele troca de aba.
+    if (inicio.ponta && inicio.ponta !== (dx < 0 ? 'fim' : 'inicio')) return
     const destino = ABAS[ABAS.indexOf(aba) + (dx < 0 ? 1 : -1)]
     if (destino) {
       setAba(destino)
@@ -261,7 +275,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
       className="abas-arrastar"
       onTouchStart={(e) => {
         const t = e.touches[0]
-        toque = e.touches.length === 1 && !arrastoOcupado(e.target) ? { x: t.clientX, y: t.clientY, quando: Date.now() } : null
+        toque = e.touches.length === 1 && !arrastoOcupado(e.target) ? { x: t.clientX, y: t.clientY, quando: Date.now(), ponta: pontaDoPainel(e.target) } : null
       }}
       onTouchEnd={aoSoltar}
       onTouchCancel={() => (toque = null)}
