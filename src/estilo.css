@@ -2803,3 +2803,48 @@ input[type='date']::-webkit-date-and-time-value {
 .abas-arrastar {
   display: contents;
 }
+
+/* ---------- Regra de dimensão dos itens de lista ----------
+   O valor nunca encolhe nem fica por cima do texto. O texto ocupa o que sobra e
+   quebra em linhas; se o valor for grande demais para caber ao lado, ele desce
+   para a linha de baixo, alinhado à direita. */
+
+.item {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.item-texto {
+  flex: 1 1 7.5rem;
+  min-width: 0;
+}
+
+.item-texto .suave {
+  overflow-wrap: anywhere;
+}
+
+.item-valor {
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.item-valor strong {
+  font-size: clamp(1.05rem, 4.6vw, 1.25rem);
+}
+
+.item.compacto .item-valor strong {
+  font-size: clamp(0.95rem, 4.2vw, 1.05rem);
+}
+
+.item-linha > .item {
+  padding-right: 8px;
+}
+
+.check {
+  margin-right: 12px;
+}
+
+.item-valor strong {
+  font-size: clamp(1rem, 4.4vw, 1.25rem);
+}
