@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SeletorHorario from './SeletorHorario'
 import {
   aparelho,
   desligarAvisos,
@@ -131,21 +132,17 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
 
         {estado && (estado.situacao === 'ligado' || estado.situacao === 'desligado') && (
           <>
-            <label>
-              Horário do aviso
-              <input
-                type="time"
-                required
-                value={horario}
-                disabled={ocupado}
-                onChange={(e) => {
-                  const novo = e.target.value
-                  if (!novo) return
+            <div className="grupo">
+              <span className="rotulo">Horário do aviso</span>
+              <SeletorHorario
+                valor={horario}
+                desabilitado={ocupado}
+                aoMudar={(novo) => {
                   setHorario(novo)
                   if (ligado) executar(() => mudarHorarioDosAvisos(novo), `Horário alterado para ${novo}.`)
                 }}
               />
-            </label>
+            </div>
             <p className={ligado ? 'config-situacao ligado' : 'config-situacao'}>
               {ligado ? `Ligadas neste aparelho · aviso às ${estado.horario}` : 'Desligadas neste aparelho'}
             </p>

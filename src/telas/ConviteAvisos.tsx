@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { aparelho, estadoDosAvisos, instalado, jaPerguntouSobreAvisos, ligarAvisos, marcarPerguntaSobreAvisos } from '../avisos'
 import { ComoLiberar } from './Configuracoes'
 import { Popup } from './Popup'
+import SeletorHorario from './SeletorHorario'
 
 type Passo = 'convite' | 'instalar' | 'bloqueado' | 'pronto'
 
@@ -63,10 +64,10 @@ export default function ConviteAvisos() {
         <>
           <h2>Quer ser avisado das contas que vencem?</h2>
           <p>Todo dia, no horário que você escolher, o celular mostra o que vence no dia seguinte.</p>
-          <label>
-            Horário do aviso
-            <input type="time" required value={horario} disabled={ocupado} onChange={(e) => e.target.value && setHorario(e.target.value)} />
-          </label>
+          <div className="grupo">
+            <span className="rotulo">Horário do aviso</span>
+            <SeletorHorario valor={horario} desabilitado={ocupado} aoMudar={setHorario} />
+          </div>
           <p className="suave">Ao tocar em Ativar, o aparelho vai pedir a sua permissão. Toque em <strong>Permitir</strong>.</p>
           {erro && <p className="erro">{erro}</p>}
           <button type="button" className="botao" disabled={ocupado} onClick={ligar}>
