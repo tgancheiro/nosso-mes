@@ -20,6 +20,7 @@ import { dataBR, hoje, lerValor, mascaraValor, reais } from '../formato'
 import { nomeDoMes } from '../painel'
 import type { Entendido } from '../voz'
 import { IconeMicrofone } from './Voz'
+import { Popup, perguntar } from './Popup'
 
 type Props = {
   tipoInicial: Tipo | null
@@ -102,7 +103,7 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
       usos === 0
         ? `Excluir a categoria "${c.nome}"?`
         : `Excluir a categoria "${c.nome}"?\n\n${usos} ${usos === 1 ? 'lançamento usa' : 'lançamentos usam'} essa categoria. ${usos === 1 ? 'Ele continua' : 'Eles continuam'} no app, só ${usos === 1 ? 'fica' : 'ficam'} sem categoria. Isso não pode ser desfeito.`
-    if (!window.confirm(aviso)) return
+    if (!(await perguntar(aviso, 'Sim, excluir'))) return
     setErroCategoria('')
     try {
       await excluirCategoria(c.id)
@@ -495,7 +496,7 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
 
         {erro && <p className="erro">{erro}</p>}
         {dataAntiga ? (
-          <section className="repetido data-antiga" role="alertdialog" aria-label="Data no passado">
+          <Popup titulo="Data no passado" classe="repetido data-antiga" aoFechar={ocupado ? undefined : () => setDataAntiga(null)}>
             <h2>A data {dataBR(dataAntiga)} já passou</h2>
             <p>
               {quitado
@@ -523,9 +524,9 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
             <button type="button" className="botao secundario" disabled={ocupado} onClick={() => setDataAntiga(null)}>
               Não, corrigir a data
             </button>
-          </section>
+          </Popup>
         ) : repetidos ? (
-          <section className="repetido" role="alertdialog" aria-label="Lançamento parecido já existe">
+          <Popup titulo="Lançamento parecido já existe" classe="repetido" aoFechar={ocupado ? undefined : () => setRepetidos(null)}>
             <h2>
               Já existe lançamento de “{pessoa.trim()}” em {nomeDoMes((quitado ? data : vencimento).slice(0, 7)).toLowerCase()}
             </h2>
@@ -553,12 +554,11 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
             <button type="button" className="botao-texto" disabled={ocupado} onClick={() => setRepetidos(null)}>
               Voltar e revisar
             </button>
-          </section>
-        ) : (
-          <button className={entrada ? 'botao fundo-entrada' : 'botao fundo-saida'} disabled={ocupado}>
-            {ocupado ? 'Salvando…' : editar ? 'Salvar alterações' : 'Salvar'}
-          </button>
-        )}
+          </Popup>
+        ) : null}
+        <button className={entrada ? 'botao fundo-entrada' : 'botao fundo-saida'} disabled={ocupado}>
+          {ocupado ? 'Salvando…' : editar ? 'Salvar alterações' : 'Salvar'}
+        </button>
       </form>
     </main>
   )

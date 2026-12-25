@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Deslizar from './Deslizar'
+import { perguntar } from './Popup'
 import {
   dataDeReferencia,
   emAtraso,
@@ -105,7 +106,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
     const quitado = situacao(l) === 'quitado'
     if (quitado) {
       const pergunta = `Desmarcar "${titulo(l)}"? Os ${entrada ? 'recebimentos' : 'pagamentos'} registrados nele serão apagados.`
-      if (!window.confirm(pergunta)) return
+      if (!(await perguntar(pergunta, 'Sim, desmarcar'))) return
     }
     setOcupado(l.id)
     try {

@@ -1,11 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { PopupDePerguntas } from './telas/Popup'
 import './estilo.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    <PopupDePerguntas />
   </StrictMode>,
 )
 

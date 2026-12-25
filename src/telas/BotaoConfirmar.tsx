@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Popup } from './Popup'
 
 type Props = {
   rotulo: string
@@ -11,22 +12,20 @@ type Props = {
 }
 
 /**
- * Botão que pede confirmação na própria tela, sem a caixa de diálogo do navegador
+ * Botão que pede confirmação num pop-up no meio da tela, sem a caixa de diálogo do navegador
  * (que não aparece em todos os aparelhos).
  */
 export default function BotaoConfirmar({ rotulo, pergunta, confirmar, classe, desabilitado, aoConfirmar }: Props) {
   const [perguntando, setPerguntando] = useState(false)
 
-  if (!perguntando)
-    return (
+  return (
+    <>
       <button className={classe ?? 'botao-texto perigo'} disabled={desabilitado} onClick={() => setPerguntando(true)}>
         {rotulo}
       </button>
-    )
-
-  return (
-    <div className="confirmacao" role="alertdialog" aria-label={pergunta}>
-      <p>{pergunta}</p>
+      {perguntando && (
+        <Popup titulo={pergunta} aoFechar={() => setPerguntando(false)}>
+          <p>{pergunta}</p>
       <div className="confirmacao-botoes">
         <button className="botao secundario" onClick={() => setPerguntando(false)}>
           Cancelar
@@ -42,6 +41,8 @@ export default function BotaoConfirmar({ rotulo, pergunta, confirmar, classe, de
           {confirmar}
         </button>
       </div>
-    </div>
+        </Popup>
+      )}
+    </>
   )
 }
