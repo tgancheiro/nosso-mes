@@ -10,6 +10,8 @@ import { Anel } from './GraficosCaixinha'
 import { apagarCopias } from '../local'
 import { desligarAvisos } from '../avisos'
 import ConviteAvisos from './ConviteAvisos'
+import { ModeloB, ModeloC, ModeloD, type DadosDoModelo } from './InicioModelos'
+import { lerTelaInicial } from '../preferencias'
 
 type Props = {
   casa: Casa
@@ -27,6 +29,8 @@ type Props = {
   aoAbrirSaldo: () => void
   aoAbrirCaixinhas: () => void
   aoAbrirConfiguracoes: () => void
+  /** Recarrega os dados depois de marcar um lançamento como pago pela tela inicial. */
+  aoMudar: () => Promise<void> | void
 }
 
 export default function Inicio(props: Props) {
@@ -38,6 +42,8 @@ export default function Inicio(props: Props) {
   const feitoNoMes = comMeta.reduce((s, c) => s + Math.min(Math.max(0, resumoDaCaixinha(c).noMes), c.meta_mensal ?? 0), 0)
   const aQuitar = caixinhas.filter((c) => c.tipo === 'quitar').reduce((s, c) => s + resumoDaCaixinha(c).restante, 0)
   const [todaAtencao, setTodaAtencao] = useState(false)
+  // Modelo de tela inicial escolhido em Configurações (guardado neste aparelho).
+  const [modelo] = useState(lerTelaInicial)
   const [backup, setBackup] = useState('')
   const [copiado, setCopiado] = useState(false)
   const [codigo, setCodigo] = useState(casa.codigo_convite)
@@ -111,6 +117,17 @@ export default function Inicio(props: Props) {
     )
   }
   const saldo = saldoEsperado(dados)
+  const paraModelo: DadosDoModelo = {
+    lancamentos: dados.lancamentos,
+    entradas,
+    saidas,
+    sobraPrevista,
+    resultado,
+    atencao,
+    aoAbrirLista,
+    aoAbrirLancamento,
+    aoMudar: props.aoMudar,
+  }
 
   async function copiarCodigo() {
     try {
@@ -175,6 +192,20 @@ export default function Inicio(props: Props) {
         </button>
       </div>
 
+      {modelo === 'b' && <ModeloB {...paraModelo} />}
+      {modelo === 'c' && <ModeloC {...paraModelo} />}
+      {modelo === 'd' && (
+        <ModeloD
+          {...paraModelo}
+          caixinhas={caixinhas.length === 0 ? 'criar' : caixinhas.some((c) => c.tipo === 'guardar') ? `guardado ${reais(guardado)}` : `falta ${reais(aQuitar)}`}
+          saldo={saldo ? reais(saldo.esperado) : 'informar'}
+          aoAbrirCaixinhas={aoAbrirCaixinhas}
+          aoAbrirSaldo={aoAbrirSaldo}
+          aoAbrirPendentes={aoAbrirPendentes}
+        />
+      )}
+      {modelo === 'a' && (
+      <>
       <section className="res-sobra">
         <span className="res-rotulo">Sobra prevista do mês</span>
         <strong className={sobraPrevista < 0 ? 'negativo' : ''}>{reais(sobraPrevista)}</strong>
@@ -186,6 +217,9 @@ export default function Inicio(props: Props) {
 
       <Resumo titulo="Entradas" tipo="entrada" r={entradas} aoAbrir={() => aoAbrirLista('entrada')} />
       <Resumo titulo="Saídas" tipo="saida" r={saidas} aoAbrir={() => aoAbrirLista('saida')} />
+      </>
+      )}
+      {modelo !== 'd' && (
       <button className="cx-destaque" onClick={aoAbrirCaixinhas}>
         <span className="cx-destaque-texto">
           <strong className="cx-destaque-titulo">Caixinhas e metas ›</strong>
@@ -223,16 +257,21 @@ export default function Inicio(props: Props) {
           </svg>
         )}
       </button>
+      )}
       </div>
 
       <div className="coluna">
+      {modelo === 'a' && (
       <section className="res-atencao">
         <h2 className="titulo-secao">Precisa de atenção</h2>
         <Deslizar nomes={[`A receber (${aReceber.length})`, `A pagar (${aPagar.length})`]} extra={quadroDeAtencao(aPagar, 'saida')}>
           {quadroDeAtencao(aReceber, 'entrada')}
         </Deslizar>
       </section>
+      )}
 
+      {modelo !== 'd' && (
+      <>
       <button className="botao secundario" onClick={() => aoAbrirPendentes('entrada')}>
         Quem me deve, por pessoa ›
       </button>
@@ -253,6 +292,8 @@ export default function Inicio(props: Props) {
           <span className="suave">Toque para informar quanto há na conta hoje. O app passa a acompanhar o saldo.</span>
         )}
       </button>
+      </>
+      )}
 
       <details className="cartao">
         <summary>Casa e convite</summary>

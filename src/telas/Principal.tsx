@@ -393,6 +393,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
           aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
           aoAbrirCaixinhas={() => abrir({ tela: 'caixinhas' })}
           aoAbrirConfiguracoes={() => abrir({ tela: 'config' })}
+          aoMudar={recarregar}
           aoAbrirPendentes={(tipo) => abrir({ tela: 'pendentes', tipo })}
           copiaLocal={copiaTexto}
         />

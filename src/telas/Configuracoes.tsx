@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import SeletorHorario from './SeletorHorario'
+import { guardarTelaInicial, lerTelaInicial, TELAS_INICIAIS } from '../preferencias'
 import {
   aparelho,
   desligarAvisos,
@@ -83,6 +84,7 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
   const [erro, setErro] = useState('')
   const [recado, setRecado] = useState('')
   const [atualizando, setAtualizando] = useState(false)
+  const [tela, setTela] = useState(lerTelaInicial)
 
   async function atualizar() {
     const e = await estadoDosAvisos()
@@ -133,6 +135,31 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
           ← Voltar
         </button>
       </header>
+
+      <section className="cartao">
+        <h2>Tela inicial</h2>
+        <p className="suave">Escolha como a tela de início aparece neste aparelho. Dá para trocar quando quiser.</p>
+        <div className="escolha-tela" role="radiogroup" aria-label="Tela inicial">
+          {TELAS_INICIAIS.map((t) => (
+            <button
+              key={t.id}
+              role="radio"
+              aria-checked={tela === t.id}
+              className={tela === t.id ? 'ativa' : ''}
+              onClick={() => {
+                guardarTelaInicial(t.id)
+                setTela(t.id)
+              }}
+            >
+              <strong>
+                {t.nome}
+                {t.id === 'a' && <small> · padrão</small>}
+              </strong>
+              <span>{t.resumo}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="cartao">
         <h2>Receber notificações</h2>

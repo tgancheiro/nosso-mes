@@ -3571,3 +3571,298 @@ input[type='time']::-webkit-date-and-time-value {
     color: inherit;
   }
 }
+
+/* ---------- Modelos de tela inicial (B, C e D) e a escolha em Configurações ---------- */
+
+.escolha-tela {
+  display: grid;
+  gap: 8px;
+}
+
+.escolha-tela button {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.escolha-tela button span {
+  font-size: 0.85rem;
+  color: var(--suave);
+}
+
+.escolha-tela button small {
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.escolha-tela button.ativa {
+  border: 2px solid var(--marca);
+  padding: 11px 13px;
+}
+
+.escolha-tela button.ativa strong {
+  color: var(--marca);
+}
+
+.mb-colunas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mb-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--cartao);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mb-total {
+  font-size: clamp(1rem, 4.6vw, 1.3rem);
+  overflow-wrap: anywhere;
+}
+
+.mb-pilula {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  min-width: 0;
+}
+
+.mb-pilula b {
+  font-size: clamp(0.8rem, 3.6vw, 0.95rem);
+  overflow-wrap: anywhere;
+}
+
+.mb-pilula.feito {
+  color: #2f7f5a;
+  background: #e4f1ea;
+}
+
+.mb-pilula.vencido {
+  color: #b5483c;
+  background: #f8e6e3;
+}
+
+.mb-pilula.prazo {
+  color: #a8672a;
+  background: #fbefdc;
+}
+
+.mb-sobra {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.mb-sobra strong {
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+
+.mb-proximos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.mb-proximos button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--borda);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mb-proximos li:first-child button {
+  border-top: 0;
+}
+
+.mb-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mb-proximos strong {
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+
+.mc-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mc-numeros > div {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 10px 2px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--cartao);
+  min-width: 0;
+}
+
+.mc-numeros span {
+  font-size: 0.78rem;
+  color: var(--suave);
+}
+
+.mc-numeros strong {
+  font-size: clamp(0.74rem, 3.3vw, 1rem);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.mc-grupo {
+  display: grid;
+  gap: 8px;
+}
+
+.mc-cabeca {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.md {
+  gap: 0;
+  padding-top: 22px;
+}
+
+.md-sobra {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-bottom: 22px;
+}
+
+.md-sobra strong {
+  font-size: clamp(1.9rem, 10vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.md-linha {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 52px;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--borda);
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.md-linha > span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.md-linha small {
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+.md-alerta,
+.md-alerta strong {
+  color: var(--saida);
+}
+
+.md-sub {
+  min-height: 44px;
+  padding: 10px 0 10px 14px;
+  font-size: 0.92rem;
+}
+
+.md-sub > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mb-pilula.feito {
+    color: #8fd0ab;
+    background: #16302a;
+  }
+
+  .mb-pilula.vencido {
+    color: #f0a59b;
+    background: #3a211e;
+  }
+
+  .mb-pilula.prazo {
+    color: #e6b877;
+    background: #3a2c17;
+  }
+
+  .md-alerta,
+  .md-alerta strong {
+    color: #f0a59b;
+  }
+}
+
+/* Três caixas: tudo centralizado, e o número encolhe conforme tem mais algarismos (--n = quantidade de caracteres). */
+.resumo-partes .painel-partes > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 4px;
+}
+
+.resumo-partes .painel-partes > button > * {
+  display: block;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.resumo-partes .painel-partes strong {
+  font-size: clamp(0.62rem, calc((100vw - 96px) / 3 / var(--n, 12) / 0.53), 1.15rem);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import Deslizar from './Deslizar'
 import IconeCategoria from './IconeCategoria'
 import { perguntar } from './Popup'
@@ -168,7 +168,10 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
           }
         >
           <section className="resumo-partes">
-            <div className="painel-partes">
+            <div
+              className="painel-partes"
+              style={{ '--n': Math.max(...[pago, vencido, total - pago - vencido].map((v) => reais(v).length)) } as CSSProperties}
+            >
               <button
                 className={filtro === 'feito' ? 'painel-feito ativo' : 'painel-feito'}
                 aria-pressed={filtro === 'feito'}
