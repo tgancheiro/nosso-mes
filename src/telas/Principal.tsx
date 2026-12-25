@@ -248,7 +248,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
       />
     )
 
-  if (topo?.tela === 'caixinhas') return <Caixinhas caixinhas={dados.caixinhas ?? []} aoFechar={voltar} aoMudar={recarregar} />
+  if (topo?.tela === 'caixinhas') return <Caixinhas caixinhas={dados.caixinhas ?? []} categorias={dados.categorias} aoFechar={voltar} aoMudar={recarregar} />
 
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
 

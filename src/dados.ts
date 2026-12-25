@@ -210,7 +210,7 @@ export async function criarCategoria(nome: string, tipo: Tipo, categorias: Categ
 /** Categorias que já vêm com o app: não podem ser apagadas. */
 const NATIVAS = [
   'salário', 'honorários', 'outras entradas', 'mercado', 'gasolina', 'casa', 'luz, água e internet',
-  'saúde', 'educação', 'lazer', 'cartão de crédito', 'outras saídas',
+  'saúde', 'educação', 'lazer', 'cartão de crédito', 'outras saídas', 'caixinhas e metas',
 ]
 
 export function categoriaNativa(c: { nome: string }): boolean {
@@ -473,12 +473,53 @@ export async function excluirCaixinha(id: string): Promise<void> {
   if (error) throw new Error(error.message)
 }
 
-export async function criarAporte(caixinhaId: string, valor: number, data: string, observacao: string): Promise<void> {
-  const { error } = await supabase.from('aportes').insert({ caixinha_id: caixinhaId, valor, data, observacao: observacao.trim() })
+/** Categoria das saídas criadas a partir de caixinhas e metas. */
+export const CATEGORIA_CAIXINHAS = 'Caixinhas e metas'
+
+/**
+ * Registra um movimento na caixinha. Com `saida`, cria também a saída já paga do mesmo valor,
+ * para não ser preciso lançar duas vezes. A saída fica ligada ao movimento pelo campo `serie`
+ * (com `parcela` vazia, que as regras de repetição ignoram): assim, desfazer o movimento apaga a saída.
+ */
+export async function criarAporte(
+  caixinha: Caixinha,
+  valor: number,
+  data: string,
+  observacao: string,
+  saida?: { categorias: Categoria[] },
+): Promise<void> {
+  const id = crypto.randomUUID()
+  const { error } = await supabase.from('aportes').insert({ id, caixinha_id: caixinha.id, valor, data, observacao: observacao.trim() })
   if (error) throw new Error(error.message)
+  if (!saida || valor <= 0) return
+  try {
+    const categoria = await criarCategoria(CATEGORIA_CAIXINHAS, 'saida', saida.categorias)
+    const l = await supabase
+      .from('lancamentos')
+      .insert({
+        tipo: 'saida',
+        valor,
+        categoria_id: categoria.id,
+        descricao: `${caixinha.tipo === 'quitar' ? 'Abatimento' : 'Caixinha'}: ${caixinha.nome}`,
+        data,
+        vencimento: null,
+        observacao: observacao.trim(),
+        serie: id,
+      })
+      .select('id')
+      .single()
+    if (l.error) throw new Error(l.error.message)
+    const pg = await supabase.from('pagamentos').insert({ lancamento_id: l.data.id, valor, data })
+    if (pg.error) throw new Error(pg.error.message)
+  } catch (e) {
+    throw new Error(`O movimento foi registrado, mas a saída não foi criada: ${e instanceof Error ? e.message : String(e)}`)
+  }
 }
 
+/** Apaga o movimento e, se houver, a saída que foi criada junto com ele. */
 export async function excluirAporte(id: string): Promise<void> {
+  const l = await supabase.from('lancamentos').delete().eq('serie', id).is('parcela', null)
+  if (l.error) throw new Error(l.error.message)
   const { error } = await supabase.from('aportes').delete().eq('id', id)
   if (error) throw new Error(error.message)
 }

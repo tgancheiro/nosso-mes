@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import {
   atualizarCaixinha,
+  CATEGORIA_CAIXINHAS,
   criarAporte,
   criarCaixinha,
   excluirAporte,
   excluirCaixinha,
   resumoDaCaixinha,
   type Caixinha,
+  type Categoria,
 } from '../dados'
 import { dataBR, hoje, lerValor, mascaraValor, reais } from '../formato'
 import { mudarMes, nomeDoMes } from '../painel'
@@ -15,18 +17,19 @@ import { Anel, GraficoMeses, previsao, sequencia } from './GraficosCaixinha'
 
 type Props = {
   caixinhas: Caixinha[]
+  categorias: Categoria[]
   aoFechar: () => void
   aoMudar: () => Promise<void>
 }
 
 const pct = (parte: number, todo: number) => `${todo > 0 ? Math.max(0, Math.min(100, (parte / todo) * 100)) : 0}%`
 
-export default function Caixinhas({ caixinhas, aoFechar, aoMudar }: Props) {
+export default function Caixinhas({ caixinhas, categorias, aoFechar, aoMudar }: Props) {
   const [abertaId, setAbertaId] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
   const aberta = caixinhas.find((c) => c.id === abertaId)
 
-  if (aberta) return <Uma caixinha={aberta} aoFechar={() => setAbertaId(null)} aoMudar={aoMudar} />
+  if (aberta) return <Uma caixinha={aberta} categorias={categorias} aoFechar={() => setAbertaId(null)} aoMudar={aoMudar} />
   if (criando) return <Formulario aoFechar={() => setCriando(false)} aoMudar={aoMudar} />
 
   const guardar = caixinhas.filter((c) => c.tipo === 'guardar')
@@ -215,12 +218,13 @@ function Formulario({ editar, aoFechar, aoMudar }: { editar?: Caixinha; aoFechar
   )
 }
 
-function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar: () => void; aoMudar: () => Promise<void> }) {
+function Uma({ caixinha: c, categorias, aoFechar, aoMudar }: { caixinha: Caixinha; categorias: Categoria[]; aoFechar: () => void; aoMudar: () => Promise<void> }) {
   const [editando, setEditando] = useState(false)
   const [valor, setValor] = useState('')
   const [data, setData] = useState(hoje())
   const [observacao, setObservacao] = useState('')
   const [retirada, setRetirada] = useState(false)
+  const [comSaida, setComSaida] = useState(true)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
 
@@ -280,7 +284,7 @@ function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar:
     if (numero === null) return setErro('Informe um valor maior que zero.')
     if (retirada && numero > r.acumulado) return setErro('A retirada é maior do que o que está guardado.')
     executar(async () => {
-      await criarAporte(c.id, retirada ? -numero : numero, data, observacao)
+      await criarAporte(c, retirada ? -numero : numero, data, observacao, !retirada && comSaida ? { categorias } : undefined)
       await aoMudar()
       setValor('')
       setObservacao('')
@@ -435,6 +439,19 @@ function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar:
           Observação (opcional)
           <input placeholder={quitar ? 'Ex.: balão de dezembro' : 'Ex.: sobra do mês'} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
         </label>
+        {!retirada && (
+          <label className="marcar">
+            <input type="checkbox" checked={comSaida} onChange={(e) => setComSaida(e.target.checked)} />
+            <span>
+              Lançar também como saída
+              <small>
+                {comSaida
+                  ? `Cria sozinho uma saída paga de mesmo valor e data, na categoria “${CATEGORIA_CAIXINHAS}”.`
+                  : 'Só registra aqui. Use se essa saída já foi lançada.'}
+              </small>
+            </span>
+          </label>
+        )}
         {erro && <p className="erro">{erro}</p>}
         <button className="botao" disabled={ocupado}>
           {ocupado ? 'Salvando…' : quitar ? 'Registrar abatimento' : retirada ? 'Registrar retirada' : 'Guardar'}
@@ -476,7 +493,7 @@ function Uma({ caixinha: c, aoFechar, aoMudar }: { caixinha: Caixinha; aoFechar:
               </span>
               <BotaoConfirmar
                 rotulo="Desfazer"
-                pergunta="Apagar este movimento?"
+                pergunta="Apagar este movimento? Se ele criou uma saída, ela é apagada junto."
                 confirmar="Sim, apagar"
                 desabilitado={ocupado}
                 aoConfirmar={() =>
