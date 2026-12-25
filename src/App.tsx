@@ -5,6 +5,19 @@ import Login from './telas/Login'
 import CriarCasa from './telas/CriarCasa'
 import Principal from './telas/Principal'
 
+/** Casa da última abertura, guardada no aparelho: o app abre direto nela e confere com a nuvem em seguida. */
+const CHAVE_CASA = 'nosso-mes:casa'
+type CasaGuardada = { userId: string; casa: Casa; membros: Membro[] }
+
+function lerCasaGuardada(): CasaGuardada | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CHAVE_CASA) ?? 'null')
+    return c && c.userId && c.casa?.id && Array.isArray(c.membros) ? c : null
+  } catch {
+    return null
+  }
+}
+
 type Estado =
   | { fase: 'carregando' }
   | { fase: 'erro'; mensagem: string }
@@ -13,18 +26,30 @@ type Estado =
 
 export default function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
-  const [estado, setEstado] = useState<Estado>({ fase: 'carregando' })
+  const [guardada, setGuardada] = useState<CasaGuardada | null>(lerCasaGuardada)
+  const [estado, setEstado] = useState<Estado>(() =>
+    guardada ? { fase: 'pronto', casa: guardada.casa, membros: guardada.membros } : { fase: 'carregando' },
+  )
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSessao(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSessao(s))
+    const { data } = supabase.auth.onAuthStateChange((_evento, s) => {
+      setSessao(s)
+      if (!s) {
+        // Saiu da conta: a casa guardada não vale mais.
+        localStorage.removeItem(CHAVE_CASA)
+        setGuardada(null)
+        setEstado({ fase: 'carregando' })
+      }
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
   const userId = sessao?.user.id
 
   const carregarCasa = useCallback(async () => {
-    setEstado({ fase: 'carregando' })
+    // Com a casa já na tela, a conferência com a nuvem acontece sem voltar para "Carregando".
+    setEstado((atual) => (atual.fase === 'pronto' ? atual : { fase: 'carregando' }))
     // Quem veio da tela "Tenho um convite" entra na casa antes de carregar.
     let erroConvite: string | undefined
     const convite = pegarConvite()
@@ -32,22 +57,36 @@ export default function App() {
       const { error } = await supabase.rpc('entrar_na_casa', { p_codigo: convite.codigo, p_meu_nome: convite.nome })
       if (error) erroConvite = mensagemDeErro(error)
     }
-    const { data: casas, error } = await supabase.from('casas').select('id, nome, codigo_convite')
-    if (error) return setEstado({ fase: 'erro', mensagem: error.message })
-    if (!casas || casas.length === 0) return setEstado({ fase: 'sem-casa', erroConvite })
-    const { data: membros, error: erroMembros } = await supabase
-      .from('membros')
-      .select('user_id, nome')
-      .order('entrou_em')
-    if (erroMembros) return setEstado({ fase: 'erro', mensagem: erroMembros.message })
-    setEstado({ fase: 'pronto', casa: casas[0], membros: membros ?? [] })
+    const [{ data: casas, error }, { data: membros, error: erroMembros }] = await Promise.all([
+      supabase.from('casas').select('id, nome, codigo_convite'),
+      supabase.from('membros').select('user_id, nome').order('entrou_em'),
+    ])
+    // Sem resposta da nuvem, quem já tem a casa na tela continua nela (o app funciona com a cópia do aparelho).
+    const falha = error ?? erroMembros
+    if (falha) return setEstado((atual) => (atual.fase === 'pronto' ? atual : { fase: 'erro', mensagem: falha.message }))
+    if (!casas || casas.length === 0) {
+      localStorage.removeItem(CHAVE_CASA)
+      return setEstado({ fase: 'sem-casa', erroConvite })
+    }
+    const { data: quem } = await supabase.auth.getSession()
+    if (quem.session)
+      localStorage.setItem(CHAVE_CASA, JSON.stringify({ userId: quem.session.user.id, casa: casas[0], membros: membros ?? [] }))
+    setEstado((atual) => {
+      // Nada mudou: mantém o mesmo objeto, para a tela não ser refeita.
+      if (atual.fase === 'pronto' && JSON.stringify([atual.casa, atual.membros]) === JSON.stringify([casas[0], membros ?? []])) return atual
+      return { fase: 'pronto', casa: casas[0], membros: membros ?? [] }
+    })
   }, [])
 
   useEffect(() => {
     if (userId) carregarCasa()
   }, [userId, carregarCasa])
 
-  if (sessao === undefined) return <Aguarde />
+  // Enquanto a sessão é conferida, quem já usou o app neste aparelho entra direto na casa guardada.
+  if (sessao === undefined) {
+    if (guardada) return <Principal casa={guardada.casa} membros={guardada.membros} meuId={guardada.userId} />
+    return <Aguarde />
+  }
   if (sessao === null) return <Login />
   if (estado.fase === 'carregando') return <Aguarde />
   if (estado.fase === 'erro')
