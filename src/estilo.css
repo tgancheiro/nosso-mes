@@ -3186,3 +3186,68 @@ label.marcar small {
   background: #fdecea;
   border-color: var(--saida);
 }
+
+/* ---------- Configurações e notificações ---------- */
+
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.botao-icone {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--marca);
+}
+
+.passos {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  font-weight: 400;
+}
+
+.passos p {
+  margin: 0;
+}
+
+.passos ol {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 6px;
+}
+
+.config-situacao {
+  margin: 0;
+  font-weight: 700;
+  color: var(--suave);
+}
+
+.config-situacao.ligado {
+  color: var(--entrada);
+}
+
+.config-recado {
+  margin: 0;
+  font-weight: 600;
+  color: var(--entrada);
+}
+
+.popup.convite-avisos {
+  font-weight: 400;
+}
+
+.popup.convite-avisos h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}

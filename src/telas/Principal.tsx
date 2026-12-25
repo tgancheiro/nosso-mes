@@ -9,6 +9,7 @@ import Lancar from './Lancar'
 import Lista from './Lista'
 import Detalhe from './Detalhe'
 import Caixinhas from './Caixinhas'
+import Configuracoes from './Configuracoes'
 import Relatorio from './Relatorio'
 import SaldoTela from './SaldoTela'
 import Anual from './Anual'
@@ -53,6 +54,7 @@ type Sobreposta =
   | { tela: 'relatorio'; chave: string }
   | { tela: 'saldo' }
   | { tela: 'caixinhas' }
+  | { tela: 'config' }
 
 type Props = { casa: Casa; membros: Membro[]; meuId: string }
 
@@ -248,6 +250,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
       />
     )
 
+  if (topo?.tela === 'config') return <Configuracoes aoFechar={voltar} />
   if (topo?.tela === 'caixinhas') return <Caixinhas caixinhas={dados.caixinhas ?? []} categorias={dados.categorias} aoFechar={voltar} aoMudar={recarregar} />
 
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
@@ -298,6 +301,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
           aoAbrirLancamento={abrirDetalhe}
           aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
           aoAbrirCaixinhas={() => abrir({ tela: 'caixinhas' })}
+          aoAbrirConfiguracoes={() => abrir({ tela: 'config' })}
           aoAbrirPendentes={(tipo) => abrir({ tela: 'pendentes', tipo })}
           copiaLocal={copiaTexto}
         />

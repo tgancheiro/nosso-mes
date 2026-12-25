@@ -22,3 +22,32 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match(e.request).then((r) => r ?? caches.match('./'))),
   )
 })
+
+// Avisos: mostra a notificação que chega do servidor.
+self.addEventListener('push', (e) => {
+  let dados = {}
+  try {
+    dados = e.data ? e.data.json() : {}
+  } catch {
+    dados = { body: e.data ? e.data.text() : '' }
+  }
+  e.waitUntil(
+    self.registration.showNotification(dados.title || 'Nosso Mês', {
+      body: dados.body || '',
+      tag: dados.tag,
+      icon: './icone-192.png',
+      badge: './icone-192.png',
+    }),
+  )
+})
+
+// Tocar na notificação abre o app (ou traz para a frente, se já estiver aberto).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
+      const aberta = janelas.find((j) => j.url.startsWith(self.registration.scope))
+      return aberta ? aberta.focus() : self.clients.openWindow(self.registration.scope)
+    }),
+  )
+})

@@ -8,6 +8,8 @@ import Deslizar from './Deslizar'
 import { baixarBackup, baixarPlanilha } from '../backup'
 import { Anel } from './GraficosCaixinha'
 import { apagarCopias } from '../local'
+import { desligarAvisos } from '../avisos'
+import ConviteAvisos from './ConviteAvisos'
 
 type Props = {
   casa: Casa
@@ -24,10 +26,11 @@ type Props = {
   aoAbrirLancamento: (id: string) => void
   aoAbrirSaldo: () => void
   aoAbrirCaixinhas: () => void
+  aoAbrirConfiguracoes: () => void
 }
 
 export default function Inicio(props: Props) {
-  const { casa, membros, meuId, dados, mes, aoMudarMes, aoAbrirPendentes, copiaLocal, aoAbrirLista, aoAbrirLancamento, aoAbrirSaldo, aoAbrirCaixinhas } = props
+  const { casa, membros, meuId, dados, mes, aoMudarMes, aoAbrirPendentes, copiaLocal, aoAbrirLista, aoAbrirLancamento, aoAbrirSaldo, aoAbrirCaixinhas, aoAbrirConfiguracoes } = props
   const caixinhas = dados.caixinhas ?? []
   const guardado = caixinhas.filter((c) => c.tipo === 'guardar').reduce((s, c) => s + resumoDaCaixinha(c).acumulado, 0)
   const comMeta = caixinhas.filter((c) => c.meta_mensal)
@@ -135,13 +138,24 @@ export default function Inicio(props: Props) {
           <p className="suave">Olá, {eu?.nome ?? 'você'}</p>
           <h1>{casa.nome}</h1>
         </div>
-        <button className="botao-texto" onClick={async () => {
-            await apagarCopias()
-            await supabase.auth.signOut()
-          }}>
-          Sair
-        </button>
+        <div className="topo-acoes">
+          <button className="botao-icone" aria-label="Configurações" title="Configurações" onClick={aoAbrirConfiguracoes}>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.04 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.04H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.04-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.04H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z" />
+            </svg>
+          </button>
+          <button className="botao-texto" onClick={async () => {
+              // Sair também desliga os avisos deste aparelho, para a casa não continuar aparecendo nele.
+              await desligarAvisos().catch(() => {})
+              await apagarCopias()
+              await supabase.auth.signOut()
+            }}>
+            Sair
+          </button>
+        </div>
       </header>
+      <ConviteAvisos />
 
       <div className="coluna">
       <div className="seletor-mes">
