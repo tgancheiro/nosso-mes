@@ -4128,7 +4128,6 @@ input[type='time']::-webkit-date-and-time-value {
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
   }
 
   .abas-trilho::-webkit-scrollbar {
@@ -4146,7 +4145,6 @@ input[type='time']::-webkit-date-and-time-value {
     overscroll-behavior-y: contain;
     scroll-snap-align: start;
     scroll-snap-stop: always;
-    -webkit-overflow-scrolling: touch;
   }
 
   /* Na ponta do quadro deslizante, o mesmo arrasto passa a virar a aba. */

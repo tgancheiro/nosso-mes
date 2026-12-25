@@ -81,7 +81,6 @@ export default function Principal({ casa, membros, meuId }: Props) {
   useEffect(() => {
     type Gesto = { x: number; y: number; inicio: boolean; fim: boolean; travado: boolean | null; base: number; dx: number }
     let g: Gesto | null = null
-    let soltaSnap: number | undefined
     const comecar = (e: TouchEvent) => {
       g = null
       const fora = trilho.current
@@ -100,36 +99,59 @@ export default function Principal({ casa, membros, meuId }: Props) {
         dx: 0,
       }
     }
+    // As duas páginas (a atual e a vizinha) andam juntas com o dedo; a rolagem do trilho só é acertada no fim.
+    const paginas = (indice: number, dx: number) => {
+      const fora = trilho.current
+      if (!fora) return []
+      return [fora.children[indice], fora.children[indice + (dx < 0 ? 1 : -1)]].filter(Boolean) as HTMLElement[]
+    }
     const mover = (e: TouchEvent) => {
       const fora = trilho.current
       if (!g || g.travado === false || !fora) return
       const t = e.touches[0]
       const dx = t.clientX - g.x
       const dy = t.clientY - g.y
+      const indice = ABAS.indexOf(abaAtual.current)
       if (g.travado === null) {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
-        const indice = ABAS.indexOf(abaAtual.current)
         const paraFrente = dx < 0
         g.travado =
           Math.abs(dx) > Math.abs(dy) * 1.2 && (paraFrente ? g.fim && indice < ABAS.length - 1 : g.inicio && indice > 0)
         if (!g.travado) return
-        window.clearTimeout(soltaSnap)
-        g.base = indice * fora.clientWidth
-        fora.style.scrollSnapType = 'none'
+        g.base = dx < 0 ? -1 : 1
       }
       if (e.cancelable) e.preventDefault()
-      g.dx = dx
-      fora.scrollLeft = g.base - dx
+      // O dedo não inverte o sentido no meio do gesto: no máximo volta ao ponto de partida.
+      g.dx = g.base < 0 ? Math.min(0, dx) : Math.max(0, dx)
+      for (const pg of paginas(indice, g.base)) {
+        pg.style.transition = 'none'
+        pg.style.transform = `translateX(${g.dx}px)`
+      }
     }
     const soltar = () => {
       const a = g
       const fora = trilho.current
       g = null
       if (!a || !a.travado || !fora) return
-      const indice = Math.round(a.base / Math.max(1, fora.clientWidth))
-      const destino = Math.abs(a.dx) > 45 ? indice + (a.dx < 0 ? 1 : -1) : indice
-      fora.scrollTo({ left: Math.max(0, Math.min(ABAS.length - 1, destino)) * fora.clientWidth, behavior: 'smooth' })
-      soltaSnap = window.setTimeout(() => (fora.style.scrollSnapType = ''), 600)
+      const indice = ABAS.indexOf(abaAtual.current)
+      const troca = Math.abs(a.dx) > 45
+      const destino = indice + (a.base < 0 ? 1 : -1)
+      const movidas = paginas(indice, a.base)
+      const alvo = troca ? (a.base < 0 ? -fora.clientWidth : fora.clientWidth) : 0
+      for (const pg of movidas) {
+        pg.style.transition = 'transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)'
+        pg.style.transform = `translateX(${alvo}px)`
+      }
+      window.setTimeout(() => {
+        for (const pg of movidas) {
+          pg.style.transition = ''
+          pg.style.transform = ''
+        }
+        if (troca && ABAS[destino]) {
+          fora.scrollLeft = destino * fora.clientWidth
+          setAba(ABAS[destino])
+        }
+      }, 310)
     }
     document.addEventListener('touchstart', comecar, { passive: true })
     document.addEventListener('touchmove', mover, { passive: false })
