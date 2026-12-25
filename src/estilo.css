@@ -3549,3 +3549,25 @@ input[type='time']::-webkit-date-and-time-value {
     color: #c9d4d1;
   }
 }
+
+/* Caixas dos três valores como no desenho aprovado: fundo branco, contorno fino e letra na cor de cada uma. */
+.resumo-partes .painel-partes > button:not(.ativo) {
+  background: var(--cartao);
+  border-width: 1px;
+}
+
+.resumo-partes .painel-partes > button:not(.ativo) .painel-rotulo {
+  color: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  .resumo-partes .painel-feito:not(.ativo),
+  .resumo-partes .painel-vencido:not(.ativo),
+  .resumo-partes .painel-falta:not(.ativo) {
+    background: var(--cartao);
+  }
+
+  .resumo-partes .painel-partes > button:not(.ativo) .painel-rotulo {
+    color: inherit;
+  }
+}
