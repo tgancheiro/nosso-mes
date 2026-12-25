@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { supabase, type Casa, type Membro } from '../supabase'
 import { guardarCopia, lerCopia } from '../local'
 import { dataBR } from '../formato'
@@ -83,18 +84,34 @@ export default function Principal({ casa, membros, meuId }: Props) {
       document.body.appendChild(camada)
       const trilhos = velha.querySelectorAll('.deslizar-trilho')
       copia.querySelectorAll('.deslizar-trilho').forEach((t, n) => (t.scrollLeft = trilhos[n]?.scrollLeft ?? 0))
+      // Solto no meio do arrasto, a tela só desacelera; pelo botão, ela parte devagar e chega devagar.
+      const curva = desde ? 'cubic-bezier(0.25, 0.8, 0.25, 1)' : 'cubic-bezier(0.45, 0, 0.2, 1)'
+      const duracao = desde ? 420 : 480
+      const raiz = document.documentElement.style
+      raiz.setProperty('--aba-de', `calc(${frente ? 100 : -100}vw + ${desde}px)`)
+      raiz.setProperty('--aba-curva', curva)
+      raiz.setProperty('--aba-tempo', `${duracao}ms`)
+      window.clearTimeout(fimDoEfeito.current)
+      fimDoEfeito.current = window.setTimeout(() => setSentido(null), duracao + 200)
+      // A tela nova é montada já; a que sai só começa a andar depois, para as duas partirem no mesmo instante.
+      flushSync(() => {
+        setSentido(frente ? 'frente' : 'tras')
+        setAba(destino)
+      })
+      window.scrollTo(0, 0)
       const saida = dentro.animate(
-        [{ transform: `translateX(${desde}px)` }, { transform: `translateX(${frente ? -100 : 100}vw)` }],
-        { duration: 320, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' },
+        [
+          { transform: `translateX(${desde}px)`, opacity: 1 },
+          { transform: `translateX(${frente ? -100 : 100}vw)`, opacity: 0.35 },
+        ],
+        { duration: duracao, easing: curva, fill: 'forwards' },
       )
       saida.onfinish = saida.oncancel = () => camada.remove()
       // Garantia: se o aparelho pausar a animação, a camada some do mesmo jeito.
-      window.setTimeout(() => camada.remove(), 450)
-      document.documentElement.style.setProperty('--aba-de', `calc(${frente ? 100 : -100}vw + ${desde}px)`)
-      setSentido(frente ? 'frente' : 'tras')
-      window.clearTimeout(fimDoEfeito.current)
-      fimDoEfeito.current = window.setTimeout(() => setSentido(null), 500)
-    } else setSentido(null)
+      window.setTimeout(() => camada.remove(), duracao + 150)
+      return
+    }
+    setSentido(null)
     setAba(destino)
     window.scrollTo(0, 0)
   }

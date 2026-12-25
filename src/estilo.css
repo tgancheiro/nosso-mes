@@ -3327,11 +3327,17 @@ input[type='time']::-webkit-date-and-time-value {
 @keyframes aba-entra {
   from {
     transform: translateX(var(--aba-de, 100vw));
+    opacity: 0.35;
   }
 }
 
 .abas-arrastar[data-sentido] > main {
-  animation: aba-entra 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: aba-entra var(--aba-tempo, 480ms) var(--aba-curva, ease-in-out);
+  will-change: transform, opacity;
+}
+
+.aba-saindo > div {
+  will-change: transform, opacity;
 }
 
 .aba-saindo {
