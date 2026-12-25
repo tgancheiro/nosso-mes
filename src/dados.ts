@@ -294,9 +294,21 @@ export async function salvarObservacao(lancamentoId: string, observacao: string)
   if (error) throw new Error(error.message)
 }
 
+/** Diz se a saída nasceu de um movimento de caixinha ou meta (ligação pelo campo `serie`, sem parcela). */
+export function veioDeCaixinha(l: { serie: string | null; parcela: number | null; repeticao: string | null }): boolean {
+  return l.serie !== null && l.parcela === null && !l.repeticao
+}
+
+/** Apaga o lançamento. Se ele nasceu de um movimento de caixinha ou meta, apaga o movimento junto. */
 export async function excluirLancamento(id: string): Promise<void> {
+  const { data: l, error: erroL } = await supabase.from('lancamentos').select('serie, parcela, repeticao').eq('id', id).maybeSingle()
+  if (erroL) throw new Error(erroL.message)
   const { error } = await supabase.from('lancamentos').delete().eq('id', id)
   if (error) throw new Error(error.message)
+  if (l && veioDeCaixinha(l)) {
+    const { error: erroA } = await supabase.from('aportes').delete().eq('id', l.serie)
+    if (erroA) throw new Error(`A saída foi apagada, mas o registro na caixinha ou meta não: ${erroA.message}`)
+  }
 }
 
 export async function informarSaldo(valor: number, data: string, observacao: string): Promise<void> {

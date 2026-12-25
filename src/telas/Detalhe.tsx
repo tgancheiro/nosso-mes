@@ -3,6 +3,7 @@ import {
   emAtraso,
   encerrarSerie,
   excluirLancamento,
+  veioDeCaixinha,
   excluirPagamento,
   falta,
   registrarPagamento,
@@ -203,7 +204,11 @@ export default function Detalhe({ lancamento: l, aoFechar, aoEditar, aoMudar, ao
 
       <BotaoConfirmar
         rotulo="Excluir lançamento"
-        pergunta="Excluir este lançamento e todos os pagamentos dele? Isso não pode ser desfeito."
+        pergunta={
+          veioDeCaixinha(l)
+            ? 'Excluir este lançamento? Ele veio de uma caixinha ou meta: o registro de lá também será apagado. Isso não pode ser desfeito.'
+            : 'Excluir este lançamento e todos os pagamentos dele? Isso não pode ser desfeito.'
+        }
         confirmar="Sim, excluir"
         desabilitado={ocupado}
         aoConfirmar={() =>
