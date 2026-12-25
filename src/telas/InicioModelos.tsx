@@ -30,6 +30,10 @@ const soma = (itens: Atencao[]) => Math.round(itens.reduce((s, a) => s + a.valor
 /** B · Duas colunas: a receber e a pagar lado a lado, e os próximos 7 dias. */
 export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista, aoAbrirLancamento }: DadosDoModelo) {
   const proximos = atencao.filter((a) => a.dias >= 0)
+  // Tudo o que já venceu e segue em aberto, de qualquer mês, do mais antigo para o mais novo.
+  const atrasados = atencao.filter((a) => a.dias < 0)
+  const aReceber = atrasados.filter((a) => a.tipo === 'entrada')
+  const aPagar = atrasados.filter((a) => a.tipo === 'saida')
   const coluna = (tipo: Tipo, r: Resumo) => (
     <button className="mb-coluna" onClick={() => aoAbrirLista(tipo)}>
       <strong className={tipo === 'entrada' ? 'cor-entrada' : 'cor-saida'}>{tipo === 'entrada' ? 'A receber ›' : 'A pagar ›'}</strong>
@@ -71,6 +75,43 @@ export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista
                   {a.tipo === 'entrada' ? '+ ' : '− '}
                   {reais(a.valor)}
                 </strong>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="cartao">
+        <div className="mb-atraso-cabeca">
+          <h2 className="titulo-secao">Atrasados</h2>
+          <span className="suave">de qualquer mês</span>
+        </div>
+        {atrasados.length === 0 && <p className="suave">Nenhum valor em atraso.</p>}
+        {atrasados.length > 0 && (
+          <div className="mb-atraso-totais">
+            {aReceber.length > 0 && (
+              <span>
+                A receber <strong className="cor-entrada">{reais(soma(aReceber))}</strong>
+              </span>
+            )}
+            {aPagar.length > 0 && (
+              <span>
+                A pagar <strong className="cor-saida">{reais(soma(aPagar))}</strong>
+              </span>
+            )}
+          </div>
+        )}
+        <ul className="mb-proximos mb-atrasados">
+          {atrasados.map((a) => (
+            <li key={a.id}>
+              <button onClick={() => aoAbrirLancamento(a.id)}>
+                <span className="suave">{dataBR(a.data).slice(0, 6) + dataBR(a.data).slice(8)}</span>
+                <span className="mb-nome">
+                  {a.titulo}
+                  <small>
+                    {a.tipo === 'entrada' ? 'a receber' : 'a pagar'} · {quando(a)}
+                  </small>
+                </span>
+                <strong className={a.tipo === 'entrada' ? 'cor-entrada' : 'cor-saida'}>{reais(a.valor)}</strong>
               </button>
             </li>
           ))}
