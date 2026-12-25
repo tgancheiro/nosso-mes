@@ -60,6 +60,9 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
   const [erro, setErro] = useState('')
   // Lançamentos da mesma pessoa no mesmo mês, encontrados ao salvar: pede confirmação antes de duplicar.
   const [repetidos, setRepetidos] = useState<Lancamento[] | null>(null)
+  // Data passada encontrada ao salvar: pede confirmação antes de lançar. Guarda a data já confirmada.
+  const [dataAntiga, setDataAntiga] = useState<string | null>(null)
+  const [dataConfirmada, setDataConfirmada] = useState<string | null>(null)
 
   if (tipo === null)
     return (
@@ -147,7 +150,26 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
     }
   }
 
-  async function salvar(confirmado: boolean) {
+  /** Diz se a data do lançamento pede confirmação por estar no passado. */
+  function dataPedeConfirmacao(ref: string): boolean {
+    if (ref === '') return false
+    if (editar && ref === (quitado ? editar.data : editar.vencimento)) return false
+    if (!quitado) return ref < hoje()
+    const repete = !editar && repeticao !== 'unico'
+    if (repete && ref.slice(0, 7) < hoje().slice(0, 7)) return true
+    return ref < somarMeses(hoje(), -2)
+  }
+
+  /** Quantos lançamentos uma repetição cria a partir da data informada. */
+  function quantosSeraoCriados(ref: string): number {
+    if (editar || repeticao === 'unico') return 1
+    if (repeticao === 'parcelado') return Math.max(1, Number(totalParcelas) - Number(parcelaAtual) + 1)
+    const [a1, m1] = ref.slice(0, 7).split('-').map(Number)
+    const [a2, m2] = mesAlvoDosMensais().split('-').map(Number)
+    return Math.max(1, (a2 - a1) * 12 + (m2 - m1) + 1)
+  }
+
+  async function salvar(confirmado: boolean, dataOk: string | null = dataConfirmada) {
     const numero = lerValor(valor)
     if (numero === null) return setErro('Informe um valor maior que zero, por exemplo 50 ou 49,90.')
     if (!quitado && vencimento === '') return setErro('Informe a data de vencimento.')
@@ -159,6 +181,12 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
         return setErro('A parcela atual precisa ficar entre 1 e o número de parcelas.')
     }
     setErro('')
+    const ref = quitado ? data : vencimento
+    if (dataOk !== ref && dataPedeConfirmacao(ref)) {
+      setRepetidos(null)
+      return setDataAntiga(ref)
+    }
+    setDataAntiga(null)
     if (!editar && !confirmado) {
       const nome = pessoa.trim().toLowerCase()
       const mes = (quitado ? data : vencimento).slice(0, 7)
@@ -466,7 +494,37 @@ export default function Lancar({ tipoInicial, editar, falado, aoFalar, dados, ao
         </label>
 
         {erro && <p className="erro">{erro}</p>}
-        {repetidos ? (
+        {dataAntiga ? (
+          <section className="repetido data-antiga" role="alertdialog" aria-label="Data no passado">
+            <h2>A data {dataBR(dataAntiga)} já passou</h2>
+            <p>
+              {quitado
+                ? `Você informou ${entrada ? 'um recebimento' : 'um pagamento'} com data de ${dataBR(dataAntiga)}.`
+                : `Você informou o vencimento em ${dataBR(dataAntiga)}. Como essa data já passou, ${
+                    quantosSeraoCriados(dataAntiga) === 1 ? 'o lançamento vai entrar' : 'os lançamentos antigos vão entrar'
+                  } como em atraso.`}
+              {quantosSeraoCriados(dataAntiga) > 1 &&
+                ` Por ser ${repeticao === 'mensal' ? 'mensal' : 'parcelado'}, serão criados ${quantosSeraoCriados(dataAntiga)} lançamentos, um por mês, a partir de ${nomeDoMes(dataAntiga.slice(0, 7)).toLowerCase()}.`}
+            </p>
+            <p>
+              <strong>Confira principalmente o ano.</strong> Tem certeza de que quer lançar com essa data?
+            </p>
+            <button
+              type="button"
+              className={entrada ? 'botao fundo-entrada' : 'botao fundo-saida'}
+              disabled={ocupado}
+              onClick={() => {
+                setDataConfirmada(dataAntiga)
+                salvar(false, dataAntiga)
+              }}
+            >
+              {ocupado ? 'Salvando…' : `Sim, lançar em ${dataBR(dataAntiga)}`}
+            </button>
+            <button type="button" className="botao secundario" disabled={ocupado} onClick={() => setDataAntiga(null)}>
+              Não, corrigir a data
+            </button>
+          </section>
+        ) : repetidos ? (
           <section className="repetido" role="alertdialog" aria-label="Lançamento parecido já existe">
             <h2>
               Já existe lançamento de “{pessoa.trim()}” em {nomeDoMes((quitado ? data : vencimento).slice(0, 7)).toLowerCase()}

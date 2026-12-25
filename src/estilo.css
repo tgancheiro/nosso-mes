@@ -3028,3 +3028,22 @@ input[type='date']::-webkit-date-and-time-value {
 .ficha-excluir {
   background: none;
 }
+
+/* Quadros de confirmação (duplicado, data passada): fundo claro fixo, então o texto é sempre escuro. */
+
+.repetido {
+  color: #3a2f1a;
+}
+
+.repetido .suave {
+  color: #6b5d43;
+}
+
+.repetido.data-antiga {
+  border-color: var(--saida);
+  background: #fdecea;
+}
+
+.repetido .botao.secundario {
+  background: #fff;
+}
