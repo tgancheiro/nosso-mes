@@ -4100,3 +4100,57 @@ input[type='time']::-webkit-date-and-time-value {
   font-size: 0.8rem;
   color: var(--suave);
 }
+
+/* ---------- Abas lado a lado: deslize nativo entre Início, Entradas, Saídas e Ano ---------- */
+
+.abas-trilho,
+.aba-pagina {
+  display: contents;
+}
+
+.aba-pagina[data-ativa='false'] {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .abas-arrastar {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .abas-trilho {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .abas-trilho::-webkit-scrollbar {
+    display: none;
+  }
+
+  .aba-pagina,
+  .aba-pagina[data-ativa='false'] {
+    display: block;
+    flex: 0 0 100%;
+    min-width: 0;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Na ponta do quadro deslizante, o mesmo arrasto passa a virar a aba. */
+  .abas-trilho .deslizar-trilho {
+    overscroll-behavior-x: auto;
+  }
+}

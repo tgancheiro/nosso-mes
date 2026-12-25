@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { supabase, type Casa, type Membro } from '../supabase'
 import { guardarCopia, lerCopia } from '../local'
 import { dataBR } from '../formato'
@@ -22,28 +21,6 @@ type Aba = 'inicio' | 'entradas' | 'saidas' | 'ano'
 const ABAS: Aba[] = ['inicio', 'entradas', 'saidas', 'ano']
 
 
-/**
- * Se o toque começou no painel deslizante, diz em que ponta ele estava: no começo
- * (primeira tela), no fim (última) ou no meio. Fora do painel, devolve null.
- */
-function pontaDoPainel(alvo: EventTarget | null): 'inicio' | 'fim' | 'meio' | null {
-  const trilho = alvo instanceof Element ? alvo.closest('.deslizar-trilho') : null
-  if (!trilho) return null
-  if (trilho.scrollLeft >= trilho.scrollWidth - trilho.clientWidth - 4) return 'fim'
-  return trilho.scrollLeft <= 4 ? 'inicio' : 'meio'
-}
-
-/** O gesto começou em algo que já usa o arrasto lateral (painel deslizante, campo de texto)? */
-function arrastoOcupado(alvo: EventTarget | null): boolean {
-  let el = alvo instanceof Element ? alvo : null
-  while (el) {
-    if (el.matches('input, textarea, select')) return true
-    if (el.matches('.deslizar-trilho')) return false
-    if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true
-    el = el.parentElement
-  }
-  return false
-}
 type Sobreposta =
   | { tela: 'lancar'; tipo: Tipo | null; falado?: Entendido }
   | { tela: 'voz' }
@@ -59,120 +36,45 @@ type Props = { casa: Casa; membros: Membro[]; meuId: string }
 
 export default function Principal({ casa, membros, meuId }: Props) {
   const [aba, setAba] = useState<Aba>('inicio')
-  // De que lado a tela nova entra ao trocar de aba; some logo depois, para não repetir o efeito ao voltar de outra tela.
-  const [sentido, setSentido] = useState<'frente' | 'tras' | null>(null)
-  const fimDoEfeito = useRef<number | undefined>(undefined)
-  function irPara(destino: Aba, desde = 0) {
-    if (destino === aba) return
-    const frente = ABAS.indexOf(destino) > ABAS.indexOf(aba)
-    const velha = document.querySelector<HTMLElement>('.abas-arrastar > main')
-    const animar =
-      !!velha && window.matchMedia('(max-width: 899px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    document.querySelector('.aba-saindo')?.remove()
-    if (animar && velha) {
-      // A tela que sai é copiada para uma camada fixa e desliza para fora, enquanto a nova entra pelo outro lado.
-      const camada = document.createElement('div')
-      camada.className = 'aba-saindo'
-      const dentro = document.createElement('div')
-      dentro.style.cssText = `position:absolute;left:0;right:0;top:${-window.scrollY}px`
-      const copia = velha.cloneNode(true) as HTMLElement
-      copia.style.transform = ''
-      copia.style.transition = ''
-      copia.style.animation = 'none'
-      dentro.appendChild(copia)
-      camada.appendChild(dentro)
-      document.body.appendChild(camada)
-      const trilhos = velha.querySelectorAll('.deslizar-trilho')
-      copia.querySelectorAll('.deslizar-trilho').forEach((t, n) => (t.scrollLeft = trilhos[n]?.scrollLeft ?? 0))
-      // Solto no meio do arrasto, a tela só desacelera; pelo botão, ela parte devagar e chega devagar.
-      const curva = desde ? 'cubic-bezier(0.25, 0.8, 0.25, 1)' : 'cubic-bezier(0.45, 0, 0.2, 1)'
-      const duracao = desde ? 420 : 480
-      const raiz = document.documentElement.style
-      raiz.setProperty('--aba-de', `calc(${frente ? 100 : -100}vw + ${desde}px)`)
-      raiz.setProperty('--aba-curva', curva)
-      raiz.setProperty('--aba-tempo', `${duracao}ms`)
-      window.clearTimeout(fimDoEfeito.current)
-      fimDoEfeito.current = window.setTimeout(() => setSentido(null), duracao + 200)
-      // A tela nova é montada já; a que sai só começa a andar depois, para as duas partirem no mesmo instante.
-      flushSync(() => {
-        setSentido(frente ? 'frente' : 'tras')
-        setAba(destino)
-      })
-      window.scrollTo(0, 0)
-      const saida = dentro.animate(
-        [
-          { transform: `translateX(${desde}px)`, opacity: 1 },
-          { transform: `translateX(${frente ? -100 : 100}vw)`, opacity: 0.35 },
-        ],
-        { duration: duracao, easing: curva, fill: 'forwards' },
-      )
-      saida.onfinish = saida.oncancel = () => camada.remove()
-      // Garantia: se o aparelho pausar a animação, a camada some do mesmo jeito.
-      window.setTimeout(() => camada.remove(), duracao + 150)
+  // No celular as quatro abas ficam lado a lado num trilho que desliza com o dedo, como as páginas de um livro.
+  const trilho = useRef<HTMLDivElement | null>(null)
+  const assentar = useRef<number | undefined>(undefined)
+  const abaAtual = useRef(aba)
+  abaAtual.current = aba
+  const noCelular = () => window.matchMedia('(max-width: 899px)').matches
+  function irPara(destino: Aba) {
+    const el = trilho.current
+    if (el && noCelular()) {
+      const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollTo({ left: ABAS.indexOf(destino) * el.clientWidth, behavior: calmo ? 'auto' : 'smooth' })
+      if (calmo) setAba(destino)
       return
     }
-    setSentido(null)
     setAba(destino)
     window.scrollTo(0, 0)
   }
-
-  // O dedo arrasta a tela para o lado; soltando depois de um trecho, troca de aba (esquerda avança, direita volta).
-  const abaAtual = useRef(aba)
-  abaAtual.current = aba
-  const trocar = useRef(irPara)
-  trocar.current = irPara
+  /** Ao montar o trilho (abrir o app ou voltar de outra tela), ele já aparece na aba certa, sem deslizar. */
+  function prenderTrilho(el: HTMLDivElement | null) {
+    if (el && el !== trilho.current && noCelular()) el.scrollLeft = ABAS.indexOf(abaAtual.current) * el.clientWidth
+    trilho.current = el
+  }
+  function aoDeslizar(el: HTMLDivElement) {
+    if (!noCelular()) return
+    // A aba só é trocada quando o deslize assenta, para nada ser redesenhado no meio do movimento.
+    window.clearTimeout(assentar.current)
+    assentar.current = window.setTimeout(() => {
+      const nova = ABAS[Math.round(el.scrollLeft / Math.max(1, el.clientWidth))]
+      if (nova && nova !== abaAtual.current) setAba(nova)
+    }, 80)
+  }
+  // Girar o aparelho ou mudar o tamanho da janela: o trilho volta a ficar alinhado na aba atual.
   useEffect(() => {
-    type Gesto = { x: number; y: number; ponta: 'inicio' | 'fim' | 'meio' | null; travado: boolean | null; sinal: number; dx: number }
-    let g: Gesto | null = null
-    const tela = () => document.querySelector<HTMLElement>('.abas-arrastar > main')
-    const vizinha = (sinal: number) => ABAS[ABAS.indexOf(abaAtual.current) + (sinal < 0 ? 1 : -1)]
-    const comecar = (e: TouchEvent) => {
-      g = null
-      const alvo = e.target
-      if (e.touches.length !== 1 || !(alvo instanceof Element) || !alvo.closest('.abas-arrastar > main') || arrastoOcupado(alvo)) return
-      const t = e.touches[0]
-      g = { x: t.clientX, y: t.clientY, ponta: pontaDoPainel(alvo), travado: null, sinal: 0, dx: 0 }
+    const alinhar = () => {
+      const el = trilho.current
+      if (el && noCelular()) el.scrollLeft = ABAS.indexOf(abaAtual.current) * el.clientWidth
     }
-    const mover = (e: TouchEvent) => {
-      if (!g || g.travado === false) return
-      const t = e.touches[0]
-      const dx = t.clientX - g.x
-      const dy = t.clientY - g.y
-      if (g.travado === null) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
-        const sinal = dx < 0 ? -1 : 1
-        // No painel deslizante o arrasto primeiro troca a tela do painel; só na ponta ele troca de aba.
-        g.travado = Math.abs(dx) > Math.abs(dy) * 1.5 && (!g.ponta || g.ponta === (sinal < 0 ? 'fim' : 'inicio')) && !!vizinha(sinal)
-        g.sinal = sinal
-        if (!g.travado) return
-      }
-      g.dx = g.sinal < 0 ? Math.min(0, dx) : Math.max(0, dx)
-      if (e.cancelable) e.preventDefault()
-      const m = tela()
-      if (m) m.style.transform = `translateX(${g.dx}px)`
-    }
-    const soltar = () => {
-      const a = g
-      g = null
-      if (!a || !a.travado) return
-      const destino = vizinha(a.sinal)
-      if (destino && Math.abs(a.dx) > 60) return trocar.current(destino, a.dx)
-      const m = tela()
-      if (!m) return
-      m.style.transition = 'transform 0.22s ease-out'
-      m.style.transform = ''
-      window.setTimeout(() => (m.style.transition = ''), 240)
-    }
-    document.addEventListener('touchstart', comecar, { passive: true })
-    document.addEventListener('touchmove', mover, { passive: false })
-    document.addEventListener('touchend', soltar)
-    document.addEventListener('touchcancel', soltar)
-    return () => {
-      document.removeEventListener('touchstart', comecar)
-      document.removeEventListener('touchmove', mover)
-      document.removeEventListener('touchend', soltar)
-      document.removeEventListener('touchcancel', soltar)
-    }
+    window.addEventListener('resize', alinhar)
+    return () => window.removeEventListener('resize', alinhar)
   }, [])
   // Pilha de telas abertas por cima da aba: "Voltar" retorna para a anterior.
   const [pilha, setPilha] = useState<Sobreposta[]>([])
@@ -370,37 +272,42 @@ export default function Principal({ casa, membros, meuId }: Props) {
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
 
   return (
-    <div
-      className="abas-arrastar"
-      data-sentido={sentido ?? undefined}
-    >
+    <div className="abas-arrastar">
       {semNuvem && (
         <p className="faixa-offline">
           Sem conexão com a nuvem. Mostrando a cópia deste aparelho{copiaTexto ? `, de ${copiaTexto}` : ''}. Não lance
           nada até a conexão voltar.
         </p>
       )}
-      {aba === 'inicio' && (
-        <Inicio
-          casa={casa}
-          membros={membros}
-          meuId={meuId}
-          dados={dados}
-          mes={mes}
-          aoMudarMes={setMes}
-          aoAbrirLista={(tipo) => irPara(tipo === 'entrada' ? 'entradas' : 'saidas')}
-          aoAbrirLancamento={abrirDetalhe}
-          aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
-          aoAbrirCaixinhas={() => abrir({ tela: 'caixinhas' })}
-          aoAbrirConfiguracoes={() => abrir({ tela: 'config' })}
-          aoMudar={recarregar}
-          aoAbrirPendentes={(tipo) => abrir({ tela: 'pendentes', tipo })}
-          copiaLocal={copiaTexto}
-        />
-      )}
-      {aba === 'entradas' && <Lista tipo="entrada" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} aoMudar={recarregar} />}
-      {aba === 'saidas' && <Lista tipo="saida" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} aoMudar={recarregar} />}
-      {aba === 'ano' && <Anual lancamentos={dados.lancamentos} aoAbrir={abrirDetalhe} />}
+      <div className="abas-trilho" ref={prenderTrilho} onScroll={(e) => aoDeslizar(e.currentTarget)}>
+        <div className="aba-pagina" data-ativa={aba === 'inicio'} inert={aba !== 'inicio'}>
+          <Inicio
+            casa={casa}
+            membros={membros}
+            meuId={meuId}
+            dados={dados}
+            mes={mes}
+            aoMudarMes={setMes}
+            aoAbrirLista={(tipo) => irPara(tipo === 'entrada' ? 'entradas' : 'saidas')}
+            aoAbrirLancamento={abrirDetalhe}
+            aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
+            aoAbrirCaixinhas={() => abrir({ tela: 'caixinhas' })}
+            aoAbrirConfiguracoes={() => abrir({ tela: 'config' })}
+            aoMudar={recarregar}
+            aoAbrirPendentes={(tipo) => abrir({ tela: 'pendentes', tipo })}
+            copiaLocal={copiaTexto}
+          />
+        </div>
+        <div className="aba-pagina" data-ativa={aba === 'entradas'} inert={aba !== 'entradas'}>
+          <Lista tipo="entrada" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} aoMudar={recarregar} />
+        </div>
+        <div className="aba-pagina" data-ativa={aba === 'saidas'} inert={aba !== 'saidas'}>
+          <Lista tipo="saida" lancamentos={dados.lancamentos} mes={mes} aoMudarMes={setMes} aoAbrir={abrirDetalhe} aoMudar={recarregar} />
+        </div>
+        <div className="aba-pagina" data-ativa={aba === 'ano'} inert={aba !== 'ano'}>
+          <Anual lancamentos={dados.lancamentos} aoAbrir={abrirDetalhe} />
+        </div>
+      </div>
 
       <nav className="barra">
         <button className={aba === 'inicio' ? 'ativa' : ''} onClick={() => irPara('inicio')}>
