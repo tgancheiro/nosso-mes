@@ -3,8 +3,8 @@ import { reais } from '../formato'
 
 export type Gasto = { categoria: string; valor: number }
 
-const SEM_CATEGORIA = 'Sem categoria'
-const OUTRAS = 'Demais categorias'
+export const SEM_CATEGORIA = 'Sem categoria'
+export const OUTRAS = 'Demais categorias'
 const COR_OUTRAS = '#9aa3ad'
 /** Cores fixas, na ordem: cada categoria fica sempre com a mesma cor em todos os gráficos. */
 const CORES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
@@ -52,17 +52,25 @@ function ponto(angulo: number, raio: number): string {
 }
 
 /** Fatia em forma de anel, do ângulo `de` ao ângulo `ate` (em graus, sentido horário). */
-function fatia(de: number, ate: number): string {
-  const fora = 88
-  const dentro = 52
+export function fatia(de: number, ate: number, fora = 88, dentro = 52): string {
   const fim = Math.min(ate, de + 359.99)
   const grande = fim - de > 180 ? 1 : 0
   return `M ${ponto(de, fora)} A ${fora} ${fora} 0 ${grande} 1 ${ponto(fim, fora)} L ${ponto(fim, dentro)} A ${dentro} ${dentro} 0 ${grande} 0 ${ponto(de, dentro)} Z`
 }
 
-const porcento = (parte: number, todo: number) => {
+export const porcento = (parte: number, todo: number) => {
   const p = (parte / todo) * 100
   return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`
+}
+
+/** Com nome próprio: só categorias que têm cor fixa, até o máximo. O resto vira "Demais categorias". */
+export function montarFatias(gastos: Gasto[], cores: Map<string, string>, maximo = MAXIMO): (Gasto & { cor: string })[] {
+  const comCor = gastos.filter((g) => cores.has(g.categoria)).slice(0, maximo)
+  const resto = gastos.filter((g) => !comCor.includes(g))
+  const fatias = comCor.map((g) => ({ ...g, cor: cores.get(g.categoria) as string }))
+  if (resto.length === 1 && !cores.has(resto[0].categoria)) fatias.push({ ...resto[0], cor: COR_OUTRAS })
+  else if (resto.length > 0) fatias.push({ categoria: OUTRAS, valor: Math.round(resto.reduce((s, g) => s + g.valor, 0) * 100) / 100, cor: COR_OUTRAS })
+  return fatias
 }
 
 type Props = { titulo: string; gastos: Gasto[]; cores: Map<string, string>; vazio?: string }
@@ -71,12 +79,7 @@ type Props = { titulo: string; gastos: Gasto[]; cores: Map<string, string>; vazi
 export default function GraficoGastos({ titulo, gastos, cores, vazio = 'Nenhuma saída neste período.' }: Props) {
   const total = Math.round(gastos.reduce((s, g) => s + g.valor, 0) * 100) / 100
 
-  // Com nome próprio: só categorias que têm cor fixa, até o máximo. O resto vira "Outras".
-  const comCor = gastos.filter((g) => cores.has(g.categoria)).slice(0, MAXIMO)
-  const resto = gastos.filter((g) => !comCor.includes(g))
-  const fatias = comCor.map((g) => ({ ...g, cor: cores.get(g.categoria) as string }))
-  if (resto.length === 1 && !cores.has(resto[0].categoria)) fatias.push({ ...resto[0], cor: COR_OUTRAS })
-  else if (resto.length > 0) fatias.push({ categoria: OUTRAS, valor: Math.round(resto.reduce((s, g) => s + g.valor, 0) * 100) / 100, cor: COR_OUTRAS })
+  const fatias = montarFatias(gastos, cores)
 
   let angulo = 0
   const arcos = fatias.map((f) => {

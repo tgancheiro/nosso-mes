@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import Deslizar from './Deslizar'
+import RoscaSaidas from './RoscaSaidas'
 import IconeCategoria from './IconeCategoria'
 import { perguntar } from './Popup'
 import {
@@ -17,7 +17,7 @@ import {
 } from '../dados'
 import { dataBR, hoje, reais, semanaAtual } from '../formato'
 import { mesAtual, mudarMes, nomeDoMes } from '../painel'
-import GraficoGastos, { coresDasCategorias, gastosPrevistos } from './GraficoGastos'
+import { coresDasCategorias, gastosPrevistos, SEM_CATEGORIA } from './GraficoGastos'
 
 type Filtro = 'feito' | 'vencido' | 'afazer' | null
 type Periodo = 'dia' | 'semana' | null
@@ -37,6 +37,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
   const [recentesPrimeiro, setRecentesPrimeiro] = useState(true)
   const [filtro, setFiltro] = useState<Filtro>(null)
   const [periodo, setPeriodo] = useState<Periodo>(null)
+  const [categoria, setCategoria] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const entrada = tipo === 'entrada'
@@ -67,14 +68,16 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
   const vencido = itens.filter(emAtraso).reduce((s, l) => s + falta(l), 0)
 
   const visiveis = doPeriodo.filter((l) => {
+    if (categoria && (l.categoria?.nome ?? SEM_CATEGORIA) !== categoria) return false
     if (filtro === 'feito') return totalPago(l) > 0
     if (filtro === 'vencido') return emAtraso(l)
     if (filtro === 'afazer') return situacao(l) !== 'quitado' && !emAtraso(l)
     return true
   })
 
-  const tituloDaLista =
-    filtro === 'feito'
+  const tituloDaLista = categoria
+    ? `Categoria: ${categoria}`
+    : filtro === 'feito'
       ? entrada
         ? 'Quem já pagou'
         : 'O que já foi pago'
@@ -154,19 +157,21 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
         </p>
       )}
 
-      {itens.length > 0 && (
-        <Deslizar
-          nomes={['Resumo', 'Por categoria']}
-          extra={
-            entrada ? null : (
-              <GraficoGastos
-                titulo={`Saídas de ${nomeDoMes(mes).toLowerCase()}`}
-                gastos={gastosPrevistos(lancamentos, mes)}
-                cores={coresDasCategorias(lancamentos)}
-              />
-            )
-          }
-        >
+      {itens.length > 0 && !entrada && (
+        <RoscaSaidas
+          total={total}
+          pago={pago}
+          vencido={vencido}
+          aPagar={Math.round((total - pago - vencido) * 100) / 100}
+          gastos={gastosPrevistos(lancamentos, mes)}
+          cores={coresDasCategorias(lancamentos)}
+          filtro={filtro}
+          aoFiltrar={setFiltro}
+          categoria={categoria}
+          aoFiltrarCategoria={setCategoria}
+        />
+      )}
+      {itens.length > 0 && entrada && (
           <section className="resumo-partes">
             <div
               className="painel-partes"
@@ -198,7 +203,6 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
               </button>
             </div>
           </section>
-        </Deslizar>
       )}
 
       <div className="filtros-periodo">
