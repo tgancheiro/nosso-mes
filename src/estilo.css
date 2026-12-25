@@ -3081,3 +3081,36 @@ label.marcar small {
   font-size: 0.85rem;
   color: var(--suave);
 }
+
+/* Precisa de atenção: dois quadros lado a lado (a receber e a pagar), que rolam para o lado. */
+
+.atencao-quadro {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--cartao);
+}
+
+.atencao-receber {
+  border-top: 4px solid var(--entrada);
+}
+
+.atencao-pagar {
+  border-top: 4px solid var(--saida);
+}
+
+.atencao-cabeca {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.atencao-quadro > .botao-texto {
+  align-self: center;
+  min-height: 40px;
+}

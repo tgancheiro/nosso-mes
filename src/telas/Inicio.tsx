@@ -1,9 +1,10 @@
 import { useState, type CSSProperties } from 'react'
 import { supabase, mensagemDeErro, type Casa, type Membro } from '../supabase'
 import { resumoDaCaixinha, type Dados, type Tipo } from '../dados'
-import { mesAtual, mudarMes, nomeDoMes, precisaDeAtencao, resultadoDoMes, resumoDoMes, saldoEsperado } from '../painel'
+import { mesAtual, mudarMes, nomeDoMes, precisaDeAtencao, type Atencao, resultadoDoMes, resumoDoMes, saldoEsperado } from '../painel'
 import { dataBR, reais } from '../formato'
 import BotaoConfirmar from './BotaoConfirmar'
+import Deslizar from './Deslizar'
 import { baixarBackup, baixarPlanilha } from '../backup'
 import { Anel } from './GraficosCaixinha'
 import { apagarCopias } from '../local'
@@ -59,7 +60,53 @@ export default function Inicio(props: Props) {
   const sobraPrevista = Math.round((entradas.total - saidas.total) * 100) / 100
   const atencao = precisaDeAtencao(dados.lancamentos)
   const LIMITE_ATENCAO = 3
-  const atencaoVisivel = todaAtencao ? atencao : atencao.slice(0, LIMITE_ATENCAO)
+  const aReceber = atencao.filter((a) => a.tipo === 'entrada')
+  const aPagar = atencao.filter((a) => a.tipo === 'saida')
+
+  /** Um dos dois quadros de atenção: os três mais antigos, com a opção de ver todos. */
+  function quadroDeAtencao(itens: Atencao[], tipo: Tipo) {
+    const visiveis = todaAtencao ? itens : itens.slice(0, LIMITE_ATENCAO)
+    const total = Math.round(itens.reduce((s, a) => s + a.valor, 0) * 100) / 100
+    return (
+      <div className={tipo === 'entrada' ? 'atencao-quadro atencao-receber' : 'atencao-quadro atencao-pagar'}>
+        <div className="atencao-cabeca">
+          <span className="titulo-secao">{tipo === 'entrada' ? 'A receber' : 'A pagar'}</span>
+          {itens.length > 0 && <strong className={tipo === 'entrada' ? 'cor-entrada' : 'cor-saida'}>{reais(total)}</strong>}
+        </div>
+        {itens.length === 0 && (
+          <p className="suave">
+            {tipo === 'entrada' ? 'Nada a receber' : 'Nada a pagar'} vencido ou vencendo nos próximos 7 dias.
+          </p>
+        )}
+        <ul className="itens">
+          {visiveis.map((a) => (
+            <li key={a.id}>
+              <button className="item compacto" onClick={() => aoAbrirLancamento(a.id)}>
+                <span className="item-texto">
+                  <strong>{a.titulo}</strong>
+                  <span className={a.dias < 0 ? 'res-vencido' : 'res-prazo'}>
+                    {a.dias < 0
+                      ? `venceu há ${-a.dias} ${a.dias === -1 ? 'dia' : 'dias'}`
+                      : a.dias === 0
+                        ? 'vence hoje'
+                        : `vence em ${a.dias} ${a.dias === 1 ? 'dia' : 'dias'}`}
+                  </span>
+                </span>
+                <span className="item-valor">
+                  <strong className={a.tipo === 'entrada' ? 'cor-entrada' : 'cor-saida'}>{reais(a.valor)}</strong>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {itens.length > LIMITE_ATENCAO && (
+          <button className="botao-texto" onClick={() => setTodaAtencao(!todaAtencao)}>
+            {todaAtencao ? 'Ver menos' : `Ver todos (${itens.length})`}
+          </button>
+        )}
+      </div>
+    )
+  }
   const saldo = saldoEsperado(dados)
 
   async function copiarCodigo() {
@@ -166,37 +213,10 @@ export default function Inicio(props: Props) {
 
       <div className="coluna">
       <section className="res-atencao">
-        <div className="cabeca-lista">
-          <h2 className="titulo-secao">Precisa de atenção</h2>
-          {atencao.length > LIMITE_ATENCAO && (
-            <button className="botao-texto" onClick={() => setTodaAtencao(!todaAtencao)}>
-              {todaAtencao ? 'Ver menos' : `Ver tudo (${atencao.length})`}
-            </button>
-          )}
-        </div>
-        {atencao.length === 0 && <p className="suave">Nada vencido e nada vencendo nos próximos 7 dias.</p>}
-        <ul className="itens">
-          {atencaoVisivel.map((a) => (
-            <li key={a.id}>
-              <button className="item compacto" onClick={() => aoAbrirLancamento(a.id)}>
-                <span className="item-texto">
-                  <strong>{a.titulo}</strong>
-                  <span className={a.dias < 0 ? 'res-vencido' : 'res-prazo'}>
-                    {a.tipo === 'entrada' ? 'a receber' : 'a pagar'} ·{' '}
-                    {a.dias < 0
-                      ? `venceu há ${-a.dias} ${a.dias === -1 ? 'dia' : 'dias'}`
-                      : a.dias === 0
-                        ? 'vence hoje'
-                        : `vence em ${a.dias} ${a.dias === 1 ? 'dia' : 'dias'}`}
-                  </span>
-                </span>
-                <span className="item-valor">
-                  <strong className={a.tipo === 'entrada' ? 'cor-entrada' : 'cor-saida'}>{reais(a.valor)}</strong>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <h2 className="titulo-secao">Precisa de atenção</h2>
+        <Deslizar nomes={[`A receber (${aReceber.length})`, `A pagar (${aPagar.length})`]} extra={quadroDeAtencao(aPagar, 'saida')}>
+          {quadroDeAtencao(aReceber, 'entrada')}
+        </Deslizar>
       </section>
 
       <button className="botao secundario" onClick={() => aoAbrirPendentes('entrada')}>
