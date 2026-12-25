@@ -36,6 +36,8 @@ export type Caixinha = {
   meta_total: number | null
   meta_mensal: number | null
   saldo_devedor_inicial: number | null
+  /** Data em que a pessoa deu quitação. A meta vira conquista e sai das contas em aberto. */
+  concluida_em?: string | null
   /** Do mais antigo para o mais recente. Valor negativo é retirada. */
   aportes: Aporte[]
 }
@@ -79,7 +81,7 @@ export async function carregarDados(): Promise<Dados> {
       .order('criado_em', { ascending: false }),
     supabase
       .from('caixinhas')
-      .select('id, nome, tipo, meta_total, meta_mensal, saldo_devedor_inicial, aportes(id, valor, data, observacao, criado_em)')
+      .select('id, nome, tipo, meta_total, meta_mensal, saldo_devedor_inicial, concluida_em, aportes(id, valor, data, observacao, criado_em)')
       .eq('arquivada', false)
       .order('criado_em'),
   ])
@@ -102,6 +104,7 @@ export async function carregarDados(): Promise<Dados> {
     meta_total: num(x.meta_total),
     meta_mensal: num(x.meta_mensal),
     saldo_devedor_inicial: num(x.saldo_devedor_inicial),
+    concluida_em: x.concluida_em ?? null,
     aportes: [...(x.aportes ?? [])]
       .sort((a, b) => a.data.localeCompare(b.data) || String(a.criado_em).localeCompare(String(b.criado_em)))
       .map((a) => ({ id: a.id, valor: Number(a.valor), data: a.data, observacao: a.observacao })),
@@ -477,6 +480,12 @@ export async function criarCaixinha(campos: CamposCaixinha): Promise<void> {
 
 export async function atualizarCaixinha(id: string, campos: CamposCaixinha): Promise<void> {
   const { error } = await supabase.from('caixinhas').update(campos).eq('id', id)
+  if (error) throw new Error(error.message)
+}
+
+/** Dá quitação (com a data) ou reabre a meta (com `null`). */
+export async function concluirCaixinha(id: string, data: string | null): Promise<void> {
+  const { error } = await supabase.from('caixinhas').update({ concluida_em: data }).eq('id', id)
   if (error) throw new Error(error.message)
 }
 

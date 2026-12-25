@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
   atualizarCaixinha,
+  concluirCaixinha,
   CATEGORIA_CAIXINHAS,
   criarAporte,
   criarCaixinha,
@@ -33,7 +34,10 @@ export default function Caixinhas({ caixinhas, categorias, aoFechar, aoMudar }: 
   if (criando) return <Formulario aoFechar={() => setCriando(false)} aoMudar={aoMudar} />
 
   const guardar = caixinhas.filter((c) => c.tipo === 'guardar')
-  const quitar = caixinhas.filter((c) => c.tipo === 'quitar')
+  const quitar = caixinhas.filter((c) => c.tipo === 'quitar' && !c.concluida_em)
+  const conquistas = caixinhas
+    .filter((c) => c.concluida_em)
+    .sort((a, b) => (b.concluida_em ?? '').localeCompare(a.concluida_em ?? ''))
   const totalGuardado = guardar.reduce((s, c) => s + resumoDaCaixinha(c).acumulado, 0)
 
   return (
@@ -76,7 +80,44 @@ export default function Caixinhas({ caixinhas, categorias, aoFechar, aoMudar }: 
       <button className="botao" onClick={() => setCriando(true)}>
         Nova caixinha ou meta
       </button>
+
+      {conquistas.length > 0 && (
+        <>
+          <div className="cabeca-lista">
+            <h2 className="titulo-secao">Conquistas</h2>
+            <span className="suave">
+              {conquistas.length} {conquistas.length === 1 ? 'meta quitada' : 'metas quitadas'}
+            </span>
+          </div>
+          {conquistas.map((c) => (
+            <button key={c.id} className="cx-cartao cx-conquista" onClick={() => setAbertaId(c.id)}>
+              <Trofeu />
+              <span className="cx-texto">
+                <span className="res-linha">
+                  <strong>{c.nome} ›</strong>
+                  <strong className="cx-ouro">{reais(c.saldo_devedor_inicial ?? 0)}</strong>
+                </span>
+                <span className="suave">Dívida quitada em {dataBR(c.concluida_em ?? '')}</span>
+              </span>
+            </button>
+          ))}
+        </>
+      )}
     </main>
+  )
+}
+
+/** Troféu de ouro das metas quitadas. */
+function Trofeu({ tamanho = 44 }: { tamanho?: number }) {
+  return (
+    <svg className="cx-trofeu" width={tamanho} height={tamanho} viewBox="0 0 48 48" role="img" aria-label="Troféu de ouro">
+      <circle cx="24" cy="24" r="23" fill="#fbf1cf" stroke="#d9a520" strokeWidth="2" />
+      <path d="M16 12h16v8a8 8 0 0 1-16 0z" fill="#e0aa1f" />
+      <path d="M16 14h-4.5a1 1 0 0 0-1 1c0 4 2.5 6.5 6.5 7M32 14h4.5a1 1 0 0 1 1 1c0 4-2.5 6.5-6.5 7" fill="none" stroke="#c9951a" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M22 27.5h4V32h-4z" fill="#c9951a" />
+      <path d="M17.5 32h13a1.5 1.5 0 0 1 1.5 1.5V36H16v-2.5a1.5 1.5 0 0 1 1.5-1.5z" fill="#e0aa1f" />
+      <path d="M24 14.5l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff6d6" />
+    </svg>
   )
 }
 
@@ -231,6 +272,7 @@ function Uma({ caixinha: c, categorias, aoFechar, aoMudar }: { caixinha: Caixinh
   if (editando) return <Formulario editar={c} aoFechar={() => setEditando(false)} aoMudar={aoMudar} />
 
   const quitar = c.tipo === 'quitar'
+  const concluida = Boolean(c.concluida_em)
   const r = resumoDaCaixinha(c)
   const alvo = quitar ? (c.saldo_devedor_inicial ?? 0) : (c.meta_total ?? 0)
 
@@ -298,9 +340,61 @@ function Uma({ caixinha: c, categorias, aoFechar, aoMudar }: { caixinha: Caixinh
         <button className="botao-texto" onClick={aoFechar}>
           ← Voltar
         </button>
-        <span className={quitar ? 'selo-tipo fundo-saida' : 'selo-tipo fundo-entrada'}>{quitar ? 'Quitar dívida' : 'Guardar'}</span>
+        {concluida ? (
+          <span className="selo-tipo cx-selo-ouro">Meta concluída</span>
+        ) : quitar ? (
+          <BotaoConfirmar
+            rotulo="Quitar dívida ✓"
+            classe="selo-tipo selo-botao fundo-saida"
+            pergunta={
+              r.restante > 0
+                ? `Dar quitação em “${c.nome}”? Ainda constam ${reais(r.restante)} em aberto. A meta será dada como concluída e passará para as suas conquistas.`
+                : `Dar quitação em “${c.nome}”? A meta será dada como concluída e passará para as suas conquistas.`
+            }
+            confirmar="Sim, dar quitação"
+            classeConfirmar="botao fundo-entrada"
+            desabilitado={ocupado}
+            aoConfirmar={() =>
+              executar(async () => {
+                await concluirCaixinha(c.id, hoje())
+                await aoMudar()
+              })
+            }
+          />
+        ) : (
+          <span className="selo-tipo fundo-entrada">Guardar</span>
+        )}
       </header>
 
+      {concluida && (
+        <section className="cartao cx-conquista-topo">
+          <Trofeu tamanho={72} />
+          <h1>{c.nome}</h1>
+          <p className="cx-ouro">
+            <strong>Dívida quitada em {dataBR(c.concluida_em ?? '')}</strong>
+          </p>
+          <p className="suave">
+            {reais(alvo)} de dívida · {reais(r.acumulado)} abatidos por aqui. Esta conquista fica guardada até você excluir.
+          </p>
+          <BotaoConfirmar
+            rotulo="Reabrir esta meta"
+            classe="botao-texto"
+            pergunta="Reabrir esta meta? Ela volta para a lista de dívidas a quitar."
+            confirmar="Sim, reabrir"
+            classeConfirmar="botao"
+            desabilitado={ocupado}
+            aoConfirmar={() =>
+              executar(async () => {
+                await concluirCaixinha(c.id, null)
+                await aoMudar()
+              })
+            }
+          />
+          {erro && <p className="erro">{erro}</p>}
+        </section>
+      )}
+
+      {!concluida && (
       <section className="cartao">
         <h1>{c.nome}</h1>
         {(alvo > 0 || c.meta_mensal) && (
@@ -347,8 +441,9 @@ function Uma({ caixinha: c, categorias, aoFechar, aoMudar }: { caixinha: Caixinh
           Editar nome e metas
         </button>
       </section>
+      )}
 
-      {alvo > 0 && (
+      {alvo > 0 && !concluida && (
         <section className="cartao">
           <h2>Previsão</h2>
           {falta === 0 ? (
@@ -412,6 +507,7 @@ function Uma({ caixinha: c, categorias, aoFechar, aoMudar }: { caixinha: Caixinh
         <GraficoMeses caixinha={c} />
       </section>
 
+      {!concluida && (
       <form className="cartao" onSubmit={lancar}>
         <h2>{quitar ? 'Registrar abatimento' : retirada ? 'Registrar retirada' : 'Guardar dinheiro'}</h2>
         {!quitar && (
@@ -457,6 +553,7 @@ function Uma({ caixinha: c, categorias, aoFechar, aoMudar }: { caixinha: Caixinh
           {ocupado ? 'Salvando…' : quitar ? 'Registrar abatimento' : retirada ? 'Registrar retirada' : 'Guardar'}
         </button>
       </form>
+      )}
 
       <section className="cartao">
         <h2>Mês a mês</h2>

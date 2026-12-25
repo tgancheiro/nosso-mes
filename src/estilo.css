@@ -4161,3 +4161,84 @@ input[type='time']::-webkit-date-and-time-value {
     height: 100%;
   }
 }
+
+/* Quitação de meta e conquistas. */
+button.selo-botao {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+button.selo-botao:disabled {
+  opacity: 0.6;
+}
+
+.cx-selo-ouro {
+  background: #fbf1cf;
+  color: #7a5a06;
+  border: 1px solid #d9a520;
+}
+
+.cx-ouro {
+  color: #9a7208;
+}
+
+.cx-trofeu {
+  flex: 0 0 auto;
+}
+
+.cx-cartao.cx-conquista {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fdf8e6;
+  border-color: #e3c466;
+}
+
+.cx-conquista .cx-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.cx-conquista-topo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  background: #fdf8e6;
+  border-color: #e3c466;
+}
+
+.cx-conquista-topo p {
+  margin: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .cx-cartao.cx-conquista,
+  .cx-conquista-topo {
+    background: #2b2616;
+    border-color: #7d6520;
+  }
+
+  .cx-ouro {
+    color: #e6bf4d;
+  }
+
+  .cx-selo-ouro {
+    background: #3a3113;
+    color: #f0cf6a;
+    border-color: #7d6520;
+  }
+}
+
+/* Conquista: troféu ao lado do texto. */
+.cx-cartao.cx-conquista {
+  flex-direction: row;
+}

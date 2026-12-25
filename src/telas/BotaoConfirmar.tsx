@@ -7,6 +7,8 @@ type Props = {
   /** Texto do botão que confirma, por exemplo "Sim, excluir". */
   confirmar: string
   classe?: string
+  /** Classe do botão que confirma. Sem ela, vermelho (ação que apaga). */
+  classeConfirmar?: string
   desabilitado?: boolean
   aoConfirmar: () => void
 }
@@ -15,7 +17,7 @@ type Props = {
  * Botão que pede confirmação num pop-up no meio da tela, sem a caixa de diálogo do navegador
  * (que não aparece em todos os aparelhos).
  */
-export default function BotaoConfirmar({ rotulo, pergunta, confirmar, classe, desabilitado, aoConfirmar }: Props) {
+export default function BotaoConfirmar({ rotulo, pergunta, confirmar, classe, classeConfirmar, desabilitado, aoConfirmar }: Props) {
   const [perguntando, setPerguntando] = useState(false)
 
   return (
@@ -31,7 +33,7 @@ export default function BotaoConfirmar({ rotulo, pergunta, confirmar, classe, de
           Cancelar
         </button>
         <button
-          className="botao fundo-saida"
+          className={classeConfirmar ?? 'botao fundo-saida'}
           disabled={desabilitado}
           onClick={() => {
             setPerguntando(false)

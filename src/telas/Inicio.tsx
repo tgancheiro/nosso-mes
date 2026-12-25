@@ -35,7 +35,8 @@ type Props = {
 
 export default function Inicio(props: Props) {
   const { casa, membros, meuId, dados, mes, aoMudarMes, aoAbrirPendentes, copiaLocal, aoAbrirLista, aoAbrirLancamento, aoAbrirSaldo, aoAbrirCaixinhas, aoAbrirConfiguracoes } = props
-  const caixinhas = dados.caixinhas ?? []
+  // Metas já quitadas são conquistas: não entram no que falta guardar ou quitar.
+  const caixinhas = (dados.caixinhas ?? []).filter((c) => !c.concluida_em)
   const guardado = caixinhas.filter((c) => c.tipo === 'guardar').reduce((s, c) => s + resumoDaCaixinha(c).acumulado, 0)
   const comMeta = caixinhas.filter((c) => c.meta_mensal)
   const metaDoMes = comMeta.reduce((s, c) => s + (c.meta_mensal ?? 0), 0)
