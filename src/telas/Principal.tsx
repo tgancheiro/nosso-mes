@@ -55,7 +55,11 @@ export default function Principal({ casa, membros, meuId }: Props) {
   }
   /** Ao montar o trilho (abrir o app ou voltar de outra tela), ele já aparece na aba certa, sem deslizar. */
   function prenderTrilho(el: HTMLDivElement | null) {
-    if (el && el !== trilho.current && noCelular()) el.scrollLeft = ABAS.indexOf(abaAtual.current) * el.clientWidth
+    if (el && el !== trilho.current && noCelular()) {
+      // A tela de onde se voltou rolava a janela; as abas não, então a janela volta ao topo.
+      window.scrollTo(0, 0)
+      el.scrollLeft = ABAS.indexOf(abaAtual.current) * el.clientWidth
+    }
     trilho.current = el
   }
   function aoDeslizar(el: HTMLDivElement) {

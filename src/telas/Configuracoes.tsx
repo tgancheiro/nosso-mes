@@ -123,6 +123,8 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
       await registro?.update().catch(() => {})
       if ('caches' in window) for (const nome of await caches.keys()) await caches.delete(nome)
     } finally {
+      // Volta ao topo antes de recarregar, para a tela nova não herdar a rolagem desta.
+      window.scrollTo(0, 0)
       location.reload()
     }
   }

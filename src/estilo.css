@@ -4152,3 +4152,12 @@ input[type='time']::-webkit-date-and-time-value {
     overscroll-behavior-x: contain;
   }
 }
+
+/* Com as abas na tela, a janela em si não rola: só as páginas rolam por dentro. */
+@media (max-width: 899px) {
+  html:has(.abas-trilho),
+  html:has(.abas-trilho) body {
+    overflow: hidden;
+    height: 100%;
+  }
+}

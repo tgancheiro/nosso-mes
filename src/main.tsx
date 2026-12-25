@@ -4,6 +4,11 @@ import App from './App'
 import { PopupDePerguntas } from './telas/Popup'
 import './estilo.css'
 
+// O navegador não deve devolver a rolagem da tela anterior ao recarregar: as abas não rolam a janela,
+// e uma posição antiga faz o iPhone deixar a parte de cima da tela sem desenhar.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+window.scrollTo(0, 0)
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
