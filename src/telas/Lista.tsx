@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Deslizar from './Deslizar'
+import IconeCategoria from './IconeCategoria'
 import { perguntar } from './Popup'
 import {
   dataDeReferencia,
@@ -122,27 +123,31 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
 
   return (
     <main className="tela com-barra">
-      <header className={entrada ? 'topo tarja tarja-entrada' : 'topo tarja tarja-saida'}>
-        <h1>{entrada ? 'Entradas' : 'Saídas'}</h1>
-      </header>
-
-      <div className="seletor-mes">
-        <button aria-label="Mês anterior" onClick={() => trocarMes(mudarMes(mes, -1))}>
-          ‹
-        </button>
-        <div>
-          <strong>{nomeDoMes(mes)}</strong>
-          {mes !== mesAtual() && (
-            <button className="botao-texto" onClick={() => aoMudarMes(mesAtual())}>
-              Voltar para o mês atual
+      <header className={entrada ? 'topo-lista topo-lista-entrada' : 'topo-lista topo-lista-saida'}>
+        <div className="topo-lista-linha">
+          <h1>{entrada ? 'Entradas' : 'Saídas'}</h1>
+          <div className="mes-moldura">
+            <button aria-label="Mês anterior" onClick={() => trocarMes(mudarMes(mes, -1))}>
+              ‹
             </button>
-          )}
+            <strong>
+              {nomeDoMes(mes).split(' de ')[0]}/{mes.slice(2, 4)}
+            </strong>
+            <button aria-label="Próximo mês" onClick={() => trocarMes(mudarMes(mes, 1))}>
+              ›
+            </button>
+          </div>
         </div>
-        <button aria-label="Próximo mês" onClick={() => trocarMes(mudarMes(mes, 1))}>
-          ›
+        <span className="topo-lista-rotulo">
+          Previsão de {entrada ? 'entrada' : 'saída'} · {itens.length} {itens.length === 1 ? 'lançamento' : 'lançamentos'}
+        </span>
+        <strong className="topo-lista-total">{reais(total)}</strong>
+      </header>
+      {mes !== mesAtual() && (
+        <button className="botao-texto centralizado" onClick={() => aoMudarMes(mesAtual())}>
+          Voltar para o mês atual
         </button>
-      </div>
-
+      )}
       {itens.length === 0 && periodo === null && (
         <p className="suave centralizado">
           Nenhuma {entrada ? 'entrada' : 'saída'} em {nomeDoMes(mes).toLowerCase()}.
@@ -162,16 +167,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
             )
           }
         >
-          <section className="painel">
-            <span className="painel-rotulo">
-              Previsão de {entrada ? 'entrada' : 'saída'} · {itens.length}{' '}
-              {itens.length === 1 ? 'lançamento' : 'lançamentos'}
-            </span>
-            <strong className="painel-total">{reais(total)}</strong>
-            <div className="painel-barra" aria-hidden="true">
-              <div className="feito" style={{ width: `${total > 0 ? (pago / total) * 100 : 0}%` }} />
-              <div className="vencido" style={{ width: `${total > 0 ? (vencido / total) * 100 : 0}%` }} />
-            </div>
+          <section className="resumo-partes">
             <div className="painel-partes">
               <button
                 className={filtro === 'feito' ? 'painel-feito ativo' : 'painel-feito'}
@@ -256,6 +252,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
               return (
                 <li key={l.id} className="item-linha">
                   <button className="item" onClick={() => aoAbrir(l.id)}>
+                    <IconeCategoria nome={l.categoria?.nome} />
                     <span className="item-texto">
                       <strong>{titulo(l)}</strong>
                       <span className="suave">
