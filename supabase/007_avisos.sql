@@ -46,7 +46,8 @@ select cron.schedule(
   '*/10 * * * *',
   $$select net.http_post(
       url := 'https://yjqhdczrgsvecbdaoars.supabase.co/functions/v1/avisos',
-      headers := '{"Content-Type": "application/json"}'::jsonb,
+      -- A chave abaixo é a pública do projeto (a mesma que fica dentro do app).
+      headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_YFCOkSDOv5daugfguex6Iw_8izDqm3h", "Authorization": "Bearer sb_publishable_YFCOkSDOv5daugfguex6Iw_8izDqm3h"}'::jsonb,
       body := '{}'::jsonb
     )$$
 );
