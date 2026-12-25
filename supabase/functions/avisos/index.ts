@@ -172,6 +172,13 @@ async function avisosDoDia(banco, chaves) {
     if (marcado.error || marcado.data.length === 0) continue
     resumo.noHorario++
     const membro = await banco.from('membros').select('casa_id').eq('user_id', i.user_id).limit(1).maybeSingle()
+    if (membro.error) {
+      // Sem permissão de leitura ou banco fora do ar: conta como falha e libera nova tentativa no mesmo dia.
+      resumo.falhas++
+      resumo.erro = membro.error.message
+      await banco.from('avisos_push').update({ ultimo_envio: i.ultimo_envio }).eq('id', i.id)
+      continue
+    }
     if (!membro.data) continue
     const contas = await banco
       .from('lancamentos')
