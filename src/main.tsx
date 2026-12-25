@@ -13,5 +13,11 @@ createRoot(document.getElementById('root')!).render(
 
 // Em produção, registra o service worker para o app poder ser instalado e abrir rápido.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}))
+  // updateViaCache 'none': o navegador sempre confere se há service worker novo, sem usar cópia guardada.
+  window.addEventListener('load', () =>
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((r) => r.update())
+      .catch(() => {}),
+  )
 }

@@ -82,6 +82,7 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const [recado, setRecado] = useState('')
+  const [atualizando, setAtualizando] = useState(false)
 
   async function atualizar() {
     const e = await estadoDosAvisos()
@@ -111,6 +112,18 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
   }
 
   const ligado = estado?.situacao === 'ligado'
+
+  /** Apaga os arquivos do app guardados no aparelho e recarrega, para pegar a versão mais nova. Os dados não são tocados. */
+  async function atualizarApp() {
+    setAtualizando(true)
+    try {
+      const registro = await navigator.serviceWorker?.getRegistration()
+      await registro?.update().catch(() => {})
+      if ('caches' in window) for (const nome of await caches.keys()) await caches.delete(nome)
+    } finally {
+      location.reload()
+    }
+  }
 
   return (
     <main className="tela">
@@ -182,6 +195,16 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
 
         {recado && <p className="config-recado">{recado}</p>}
         {erro && <p className="erro">{erro}</p>}
+      </section>
+      <section className="cartao">
+        <h2>Versão do aplicativo</h2>
+        <p className="suave">
+          Esta versão é de <strong>{new Date(__VERSAO__).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</strong>.
+          Se uma novidade não apareceu, toque no botão para buscar a versão mais nova.
+        </p>
+        <button className="botao secundario" disabled={atualizando} onClick={atualizarApp}>
+          {atualizando ? 'Atualizando…' : 'Atualizar o aplicativo'}
+        </button>
       </section>
     </main>
   )

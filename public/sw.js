@@ -19,7 +19,9 @@ const doCache = (pedido) => caches.match(pedido).then((r) => r ?? caches.match('
 
 // Busca na rede; se ela demorar mais que o limite (ou falhar), entrega a cópia guardada no aparelho.
 function redeComLimite(pedido, limite) {
-  const rede = fetch(pedido).then((r) => guardar(pedido, r))
+  // 'no-cache': confere com o servidor se a página mudou, em vez de confiar na cópia que o navegador
+  // guarda por 10 minutos. Sem isso, uma versão recém-publicada demorava a aparecer.
+  const rede = fetch(pedido.url, { cache: 'no-cache' }).then((r) => guardar(pedido, r))
   return new Promise((entregar) => {
     let entregue = false
     const uma = (r) => {
