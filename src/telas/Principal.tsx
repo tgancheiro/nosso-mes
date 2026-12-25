@@ -60,6 +60,17 @@ type Props = { casa: Casa; membros: Membro[]; meuId: string }
 
 export default function Principal({ casa, membros, meuId }: Props) {
   const [aba, setAba] = useState<Aba>('inicio')
+  // De que lado a tela nova entra ao trocar de aba; some logo depois, para não repetir o efeito ao voltar de outra tela.
+  const [sentido, setSentido] = useState<'frente' | 'tras' | null>(null)
+  const fimDoEfeito = useRef<number | undefined>(undefined)
+  function irPara(destino: Aba) {
+    if (destino === aba) return
+    setSentido(ABAS.indexOf(destino) > ABAS.indexOf(aba) ? 'frente' : 'tras')
+    window.clearTimeout(fimDoEfeito.current)
+    fimDoEfeito.current = window.setTimeout(() => setSentido(null), 500)
+    setAba(destino)
+    window.scrollTo(0, 0)
+  }
   // Pilha de telas abertas por cima da aba: "Voltar" retorna para a anterior.
   const [pilha, setPilha] = useState<Sobreposta[]>([])
   const [mes, setMes] = useState(mesAtual())
@@ -267,15 +278,13 @@ export default function Principal({ casa, membros, meuId }: Props) {
     // No painel deslizante o arrasto primeiro troca a tela do painel; só na ponta ele troca de aba.
     if (inicio.ponta && inicio.ponta !== (dx < 0 ? 'fim' : 'inicio')) return
     const destino = ABAS[ABAS.indexOf(aba) + (dx < 0 ? 1 : -1)]
-    if (destino) {
-      setAba(destino)
-      window.scrollTo(0, 0)
-    }
+    if (destino) irPara(destino)
   }
 
   return (
     <div
       className="abas-arrastar"
+      data-sentido={sentido ?? undefined}
       onTouchStart={(e) => {
         const t = e.touches[0]
         toque = e.touches.length === 1 && !arrastoOcupado(e.target) ? { x: t.clientX, y: t.clientY, quando: Date.now(), ponta: pontaDoPainel(e.target) } : null
@@ -297,7 +306,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
           dados={dados}
           mes={mes}
           aoMudarMes={setMes}
-          aoAbrirLista={(tipo) => setAba(tipo === 'entrada' ? 'entradas' : 'saidas')}
+          aoAbrirLista={(tipo) => irPara(tipo === 'entrada' ? 'entradas' : 'saidas')}
           aoAbrirLancamento={abrirDetalhe}
           aoAbrirSaldo={() => abrir({ tela: 'saldo' })}
           aoAbrirCaixinhas={() => abrir({ tela: 'caixinhas' })}
@@ -311,10 +320,10 @@ export default function Principal({ casa, membros, meuId }: Props) {
       {aba === 'ano' && <Anual lancamentos={dados.lancamentos} aoAbrir={abrirDetalhe} />}
 
       <nav className="barra">
-        <button className={aba === 'inicio' ? 'ativa' : ''} onClick={() => setAba('inicio')}>
+        <button className={aba === 'inicio' ? 'ativa' : ''} onClick={() => irPara('inicio')}>
           Início
         </button>
-        <button className={aba === 'entradas' ? 'ativa' : ''} onClick={() => setAba('entradas')}>
+        <button className={aba === 'entradas' ? 'ativa' : ''} onClick={() => irPara('entradas')}>
           Entradas
         </button>
         <button className="mais" aria-label="Novo lançamento" onClick={() => abrir({ tela: 'lancar', tipo: null })}>
@@ -325,10 +334,10 @@ export default function Principal({ casa, membros, meuId }: Props) {
           </span>
           <span className="mais-rotulo">Lançar</span>
         </button>
-        <button className={aba === 'saidas' ? 'ativa' : ''} onClick={() => setAba('saidas')}>
+        <button className={aba === 'saidas' ? 'ativa' : ''} onClick={() => irPara('saidas')}>
           Saídas
         </button>
-        <button className={aba === 'ano' ? 'ativa' : ''} onClick={() => setAba('ano')}>
+        <button className={aba === 'ano' ? 'ativa' : ''} onClick={() => irPara('ano')}>
           Ano
         </button>
       </nav>

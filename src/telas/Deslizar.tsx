@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export default function Deslizar({ children, extra, nomes }: { children: ReactNode; extra: ReactNode; nomes: [string, string] }) {
   const trilho = useRef<HTMLDivElement>(null)
   const [pagina, setPagina] = useState(0)
+  const assentar = useRef<number | undefined>(undefined)
   const [altura, setAltura] = useState<number | undefined>(undefined)
 
   // A altura acompanha a tela que está à mostra, para não sobrar espaço vazio embaixo da menor.
@@ -34,9 +35,13 @@ export default function Deslizar({ children, extra, nomes }: { children: ReactNo
         ref={trilho}
         style={{ height: altura }}
         onScroll={(e) => {
+          // Só troca de página (e de altura) quando o arrasto assenta, para o resto da tela não pular no meio do gesto.
           const el = e.currentTarget
-          const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
-          if (n !== pagina) setPagina(n)
+          window.clearTimeout(assentar.current)
+          assentar.current = window.setTimeout(() => {
+            const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
+            setPagina(n)
+          }, 90)
         }}
       >
         <div>{children}</div>

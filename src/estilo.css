@@ -3313,3 +3313,50 @@ input[type='time']::-webkit-date-and-time-value {
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
 }
+
+/* ---------- Arrasto mais suave ---------- */
+
+/* Sem o "elástico" nas pontas do painel e com a altura mudando devagar, o arrasto não sacode a tela. */
+.deslizar-trilho {
+  overscroll-behavior-x: none;
+  touch-action: pan-x pan-y;
+  transition: height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Troca de aba: a tela nova entra deslizando do lado para onde a pessoa foi. */
+@keyframes aba-da-direita {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+}
+
+@keyframes aba-da-esquerda {
+  from {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+}
+
+.abas-arrastar[data-sentido='frente'] > main {
+  animation: aba-da-direita 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.abas-arrastar[data-sentido='tras'] > main {
+  animation: aba-da-esquerda 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (max-width: 899px) {
+  html {
+    overflow-x: clip;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abas-arrastar[data-sentido] > main {
+    animation: none;
+  }
+  .deslizar-trilho {
+    transition: none;
+  }
+}
