@@ -4151,6 +4151,6 @@ input[type='time']::-webkit-date-and-time-value {
 
   /* Na ponta do quadro deslizante, o mesmo arrasto passa a virar a aba. */
   .abas-trilho .deslizar-trilho {
-    overscroll-behavior-x: auto;
+    overscroll-behavior-x: contain;
   }
 }

@@ -76,6 +76,72 @@ export default function Principal({ casa, membros, meuId }: Props) {
     window.addEventListener('resize', alinhar)
     return () => window.removeEventListener('resize', alinhar)
   }, [])
+  // O quadro deslizante (situação/categoria) fica dentro da aba. Quando ele já está na ponta e o dedo
+  // continua puxando para fora, o arrasto passa a mover as abas, acompanhando o dedo.
+  useEffect(() => {
+    type Gesto = { x: number; y: number; inicio: boolean; fim: boolean; travado: boolean | null; base: number; dx: number }
+    let g: Gesto | null = null
+    let soltaSnap: number | undefined
+    const comecar = (e: TouchEvent) => {
+      g = null
+      const fora = trilho.current
+      const alvo = e.target
+      if (!fora || !noCelular() || e.touches.length !== 1 || !(alvo instanceof Element)) return
+      const dentro = alvo.closest('.abas-trilho .deslizar-trilho')
+      if (!dentro) return
+      const t = e.touches[0]
+      g = {
+        x: t.clientX,
+        y: t.clientY,
+        inicio: dentro.scrollLeft <= 4,
+        fim: dentro.scrollLeft >= dentro.scrollWidth - dentro.clientWidth - 4,
+        travado: null,
+        base: fora.scrollLeft,
+        dx: 0,
+      }
+    }
+    const mover = (e: TouchEvent) => {
+      const fora = trilho.current
+      if (!g || g.travado === false || !fora) return
+      const t = e.touches[0]
+      const dx = t.clientX - g.x
+      const dy = t.clientY - g.y
+      if (g.travado === null) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+        const indice = ABAS.indexOf(abaAtual.current)
+        const paraFrente = dx < 0
+        g.travado =
+          Math.abs(dx) > Math.abs(dy) * 1.2 && (paraFrente ? g.fim && indice < ABAS.length - 1 : g.inicio && indice > 0)
+        if (!g.travado) return
+        window.clearTimeout(soltaSnap)
+        g.base = indice * fora.clientWidth
+        fora.style.scrollSnapType = 'none'
+      }
+      if (e.cancelable) e.preventDefault()
+      g.dx = dx
+      fora.scrollLeft = g.base - dx
+    }
+    const soltar = () => {
+      const a = g
+      const fora = trilho.current
+      g = null
+      if (!a || !a.travado || !fora) return
+      const indice = Math.round(a.base / Math.max(1, fora.clientWidth))
+      const destino = Math.abs(a.dx) > 45 ? indice + (a.dx < 0 ? 1 : -1) : indice
+      fora.scrollTo({ left: Math.max(0, Math.min(ABAS.length - 1, destino)) * fora.clientWidth, behavior: 'smooth' })
+      soltaSnap = window.setTimeout(() => (fora.style.scrollSnapType = ''), 600)
+    }
+    document.addEventListener('touchstart', comecar, { passive: true })
+    document.addEventListener('touchmove', mover, { passive: false })
+    document.addEventListener('touchend', soltar)
+    document.addEventListener('touchcancel', soltar)
+    return () => {
+      document.removeEventListener('touchstart', comecar)
+      document.removeEventListener('touchmove', mover)
+      document.removeEventListener('touchend', soltar)
+      document.removeEventListener('touchcancel', soltar)
+    }
+  }, [])
   // Pilha de telas abertas por cima da aba: "Voltar" retorna para a anterior.
   const [pilha, setPilha] = useState<Sobreposta[]>([])
   const [mes, setMes] = useState(mesAtual())
