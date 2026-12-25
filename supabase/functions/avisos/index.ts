@@ -177,7 +177,8 @@ async function avisosDoDia(banco, chaves) {
       .from('lancamentos')
       .select('tipo, valor, descricao, pessoa:pessoas(nome), categoria:categorias(nome), pagamentos(valor)')
       .eq('casa_id', membro.data.casa_id)
-      .eq('vencimento', diaSeguinte(agora.dia))
+      // Vale o vencimento; lançamento sem vencimento (lançado como pago e depois desmarcado) vale pela data.
+      .or(`vencimento.eq.${diaSeguinte(agora.dia)},and(vencimento.is.null,data.eq.${diaSeguinte(agora.dia)})`)
     if (contas.error) {
       resumo.falhas++
       continue
