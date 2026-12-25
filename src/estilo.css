@@ -3916,3 +3916,15 @@ input[type='time']::-webkit-date-and-time-value {
   font-size: 0.78rem;
   color: var(--atraso, #b5483c);
 }
+
+/* Minimalista: em Entradas e Saídas o valor fica sempre em cima e o "de R$ …" embaixo. */
+.md-duplo > span:last-child {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  row-gap: 2px;
+}
+
+.md-duplo {
+  align-items: center;
+}

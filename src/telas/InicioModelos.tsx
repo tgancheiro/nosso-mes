@@ -29,6 +29,7 @@ const soma = (itens: Atencao[]) => Math.round(itens.reduce((s, a) => s + a.valor
 
 /** B · Duas colunas: a receber e a pagar lado a lado, e os próximos 7 dias. */
 export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista, aoAbrirLancamento }: DadosDoModelo) {
+  const [todos, setTodos] = useState(false)
   const proximos = atencao.filter((a) => a.dias >= 0)
   // Tudo o que já venceu e segue em aberto, de qualquer mês, do mais antigo para o mais novo.
   const atrasados = atencao.filter((a) => a.dias < 0)
@@ -101,7 +102,7 @@ export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista
           </div>
         )}
         <ul className="mb-proximos mb-atrasados">
-          {atrasados.map((a) => (
+          {(todos ? atrasados : atrasados.slice(0, 2)).map((a) => (
             <li key={a.id}>
               <button onClick={() => aoAbrirLancamento(a.id)}>
                 <span className="suave">{dataBR(a.data).slice(0, 6) + dataBR(a.data).slice(8)}</span>
@@ -116,6 +117,11 @@ export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista
             </li>
           ))}
         </ul>
+        {atrasados.length > 2 && (
+          <button className="botao-texto" onClick={() => setTodos(!todos)}>
+            {todos ? 'Ver menos' : `Ver mais (${atrasados.length - 2})`}
+          </button>
+        )}
       </section>
     </>
   )
@@ -224,13 +230,13 @@ export function ModeloD(
           {reais(Math.abs(resultado.saldo))}
         </span>
       </div>
-      <button className="md-linha" onClick={() => aoAbrirLista('entrada')}>
+      <button className="md-linha md-duplo" onClick={() => aoAbrirLista('entrada')}>
         <span>Entradas</span>
         <span>
           <strong>{reais(entradas.feito)}</strong> <small>de {reais(entradas.total)}</small>
         </span>
       </button>
-      <button className="md-linha" onClick={() => aoAbrirLista('saida')}>
+      <button className="md-linha md-duplo" onClick={() => aoAbrirLista('saida')}>
         <span>Saídas</span>
         <span>
           <strong>{reais(saidas.feito)}</strong> <small>de {reais(saidas.total)}</small>
