@@ -197,13 +197,31 @@ async function avisosDoDia(banco, chaves) {
   return resumo
 }
 
+/** Chave interna do projeto, que o Supabase entrega ao programa. O nome muda conforme a versão das chaves. */
+function chaveDoServidor() {
+  const direta = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SECRET_KEY')
+  if (direta) return direta
+  const varias = Deno.env.get('SUPABASE_SECRET_KEYS')
+  if (varias) {
+    try {
+      const lidas = JSON.parse(varias)
+      const primeira = Array.isArray(lidas) ? lidas[0] : Object.values(lidas)[0]
+      if (typeof primeira === 'string') return primeira
+      if (primeira && typeof primeira === 'object') return Object.values(primeira).find((v) => typeof v === 'string')
+    } catch {
+      return varias
+    }
+  }
+  // Só os nomes, nunca os valores: ajuda a descobrir como a chave se chama neste projeto.
+  const nomes = Object.keys(Deno.env.toObject()).filter((n) => n.startsWith('SUPABASE_') || n.startsWith('SB_'))
+  throw new Error(`Chave interna não encontrada. Variáveis disponíveis: ${nomes.join(', ') || 'nenhuma'}`)
+}
+
 if (typeof Deno !== 'undefined')
   Deno.serve(async (pedido) => {
     if (pedido.method === 'OPTIONS') return new Response('ok', { headers: CORS })
     try {
-      const banco = createClient(Deno.env.get('SUPABASE_URL'), Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), {
-        auth: { persistSession: false },
-      })
+      const banco = createClient(Deno.env.get('SUPABASE_URL'), chaveDoServidor(), { auth: { persistSession: false } })
       const chaves = await chavesDeEnvio(banco)
       if (pedido.method === 'GET') return responder({ chave: chaves.publica })
       const corpo = await pedido.json().catch(() => ({}))
