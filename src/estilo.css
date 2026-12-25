@@ -3251,3 +3251,25 @@ label.marcar small {
   margin: 0;
   font-size: 1.2rem;
 }
+
+/* No iPhone o campo de horário também tem largura própria e estourava o quadro. */
+input[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  line-height: 54px;
+}
+
+input[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+.popup label,
+.cartao label {
+  min-width: 0;
+}
