@@ -4071,3 +4071,32 @@ input[type='time']::-webkit-date-and-time-value {
     color: #06302c;
   }
 }
+
+/* Rosca de Saídas: gráfico em cima, lista embaixo; as duas visões lado a lado para arrastar. */
+.rosca-pagina {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rosca-pagina svg {
+  flex: none;
+  width: 150px;
+  height: 150px;
+  color: var(--texto);
+}
+
+.rosca-pagina .rosca-legenda {
+  width: 100%;
+  flex: none;
+}
+
+.rosca-pct {
+  flex: none;
+  min-width: 2.6em;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
