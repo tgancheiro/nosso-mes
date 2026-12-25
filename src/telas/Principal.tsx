@@ -20,8 +20,6 @@ import type { Entendido } from '../voz'
 type Aba = 'inicio' | 'entradas' | 'saidas' | 'ano'
 const ABAS: Aba[] = ['inicio', 'entradas', 'saidas', 'ano']
 
-/** Onde o dedo encostou, para saber se o gesto foi um arrasto para o lado. */
-let toque: { x: number; y: number; quando: number; ponta: 'inicio' | 'fim' | 'meio' | null } | null = null
 
 /**
  * Se o toque começou no painel deslizante, diz em que ponta ele estava: no começo
@@ -63,14 +61,102 @@ export default function Principal({ casa, membros, meuId }: Props) {
   // De que lado a tela nova entra ao trocar de aba; some logo depois, para não repetir o efeito ao voltar de outra tela.
   const [sentido, setSentido] = useState<'frente' | 'tras' | null>(null)
   const fimDoEfeito = useRef<number | undefined>(undefined)
-  function irPara(destino: Aba) {
+  function irPara(destino: Aba, desde = 0) {
     if (destino === aba) return
-    setSentido(ABAS.indexOf(destino) > ABAS.indexOf(aba) ? 'frente' : 'tras')
-    window.clearTimeout(fimDoEfeito.current)
-    fimDoEfeito.current = window.setTimeout(() => setSentido(null), 500)
+    const frente = ABAS.indexOf(destino) > ABAS.indexOf(aba)
+    const velha = document.querySelector<HTMLElement>('.abas-arrastar > main')
+    const animar =
+      !!velha && window.matchMedia('(max-width: 899px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.querySelector('.aba-saindo')?.remove()
+    if (animar && velha) {
+      // A tela que sai é copiada para uma camada fixa e desliza para fora, enquanto a nova entra pelo outro lado.
+      const camada = document.createElement('div')
+      camada.className = 'aba-saindo'
+      const dentro = document.createElement('div')
+      dentro.style.cssText = `position:absolute;left:0;right:0;top:${-window.scrollY}px`
+      const copia = velha.cloneNode(true) as HTMLElement
+      copia.style.transform = ''
+      copia.style.transition = ''
+      copia.style.animation = 'none'
+      dentro.appendChild(copia)
+      camada.appendChild(dentro)
+      document.body.appendChild(camada)
+      const trilhos = velha.querySelectorAll('.deslizar-trilho')
+      copia.querySelectorAll('.deslizar-trilho').forEach((t, n) => (t.scrollLeft = trilhos[n]?.scrollLeft ?? 0))
+      const saida = dentro.animate(
+        [{ transform: `translateX(${desde}px)` }, { transform: `translateX(${frente ? -100 : 100}vw)` }],
+        { duration: 320, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'forwards' },
+      )
+      saida.onfinish = saida.oncancel = () => camada.remove()
+      // Garantia: se o aparelho pausar a animação, a camada some do mesmo jeito.
+      window.setTimeout(() => camada.remove(), 450)
+      document.documentElement.style.setProperty('--aba-de', `calc(${frente ? 100 : -100}vw + ${desde}px)`)
+      setSentido(frente ? 'frente' : 'tras')
+      window.clearTimeout(fimDoEfeito.current)
+      fimDoEfeito.current = window.setTimeout(() => setSentido(null), 500)
+    } else setSentido(null)
     setAba(destino)
     window.scrollTo(0, 0)
   }
+
+  // O dedo arrasta a tela para o lado; soltando depois de um trecho, troca de aba (esquerda avança, direita volta).
+  const abaAtual = useRef(aba)
+  abaAtual.current = aba
+  const trocar = useRef(irPara)
+  trocar.current = irPara
+  useEffect(() => {
+    type Gesto = { x: number; y: number; ponta: 'inicio' | 'fim' | 'meio' | null; travado: boolean | null; sinal: number; dx: number }
+    let g: Gesto | null = null
+    const tela = () => document.querySelector<HTMLElement>('.abas-arrastar > main')
+    const vizinha = (sinal: number) => ABAS[ABAS.indexOf(abaAtual.current) + (sinal < 0 ? 1 : -1)]
+    const comecar = (e: TouchEvent) => {
+      g = null
+      const alvo = e.target
+      if (e.touches.length !== 1 || !(alvo instanceof Element) || !alvo.closest('.abas-arrastar > main') || arrastoOcupado(alvo)) return
+      const t = e.touches[0]
+      g = { x: t.clientX, y: t.clientY, ponta: pontaDoPainel(alvo), travado: null, sinal: 0, dx: 0 }
+    }
+    const mover = (e: TouchEvent) => {
+      if (!g || g.travado === false) return
+      const t = e.touches[0]
+      const dx = t.clientX - g.x
+      const dy = t.clientY - g.y
+      if (g.travado === null) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return
+        const sinal = dx < 0 ? -1 : 1
+        // No painel deslizante o arrasto primeiro troca a tela do painel; só na ponta ele troca de aba.
+        g.travado = Math.abs(dx) > Math.abs(dy) * 1.5 && (!g.ponta || g.ponta === (sinal < 0 ? 'fim' : 'inicio')) && !!vizinha(sinal)
+        g.sinal = sinal
+        if (!g.travado) return
+      }
+      g.dx = g.sinal < 0 ? Math.min(0, dx) : Math.max(0, dx)
+      if (e.cancelable) e.preventDefault()
+      const m = tela()
+      if (m) m.style.transform = `translateX(${g.dx}px)`
+    }
+    const soltar = () => {
+      const a = g
+      g = null
+      if (!a || !a.travado) return
+      const destino = vizinha(a.sinal)
+      if (destino && Math.abs(a.dx) > 60) return trocar.current(destino, a.dx)
+      const m = tela()
+      if (!m) return
+      m.style.transition = 'transform 0.22s ease-out'
+      m.style.transform = ''
+      window.setTimeout(() => (m.style.transition = ''), 240)
+    }
+    document.addEventListener('touchstart', comecar, { passive: true })
+    document.addEventListener('touchmove', mover, { passive: false })
+    document.addEventListener('touchend', soltar)
+    document.addEventListener('touchcancel', soltar)
+    return () => {
+      document.removeEventListener('touchstart', comecar)
+      document.removeEventListener('touchmove', mover)
+      document.removeEventListener('touchend', soltar)
+      document.removeEventListener('touchcancel', soltar)
+    }
+  }, [])
   // Pilha de telas abertas por cima da aba: "Voltar" retorna para a anterior.
   const [pilha, setPilha] = useState<Sobreposta[]>([])
   const [mes, setMes] = useState(mesAtual())
@@ -266,31 +352,10 @@ export default function Principal({ casa, membros, meuId }: Props) {
 
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
 
-  // Arrastar o dedo para o lado troca de aba: para a esquerda avança, para a direita volta.
-  function aoSoltar(e: React.TouchEvent) {
-    const inicio = toque
-    toque = null
-    if (!inicio) return
-    const fim = e.changedTouches[0]
-    const dx = fim.clientX - inicio.x
-    const dy = fim.clientY - inicio.y
-    if (Date.now() - inicio.quando > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return
-    // No painel deslizante o arrasto primeiro troca a tela do painel; só na ponta ele troca de aba.
-    if (inicio.ponta && inicio.ponta !== (dx < 0 ? 'fim' : 'inicio')) return
-    const destino = ABAS[ABAS.indexOf(aba) + (dx < 0 ? 1 : -1)]
-    if (destino) irPara(destino)
-  }
-
   return (
     <div
       className="abas-arrastar"
       data-sentido={sentido ?? undefined}
-      onTouchStart={(e) => {
-        const t = e.touches[0]
-        toque = e.touches.length === 1 && !arrastoOcupado(e.target) ? { x: t.clientX, y: t.clientY, quando: Date.now(), ponta: pontaDoPainel(e.target) } : null
-      }}
-      onTouchEnd={aoSoltar}
-      onTouchCancel={() => (toque = null)}
     >
       {semNuvem && (
         <p className="faixa-offline">

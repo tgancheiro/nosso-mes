@@ -3323,27 +3323,23 @@ input[type='time']::-webkit-date-and-time-value {
   transition: height 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-/* Troca de aba: a tela nova entra deslizando do lado para onde a pessoa foi. */
-@keyframes aba-da-direita {
+/* Troca de aba: a tela que sai desliza para fora (camada .aba-saindo) e a nova entra junto, pelo outro lado. */
+@keyframes aba-entra {
   from {
-    opacity: 0;
-    transform: translateX(56px);
+    transform: translateX(var(--aba-de, 100vw));
   }
 }
 
-@keyframes aba-da-esquerda {
-  from {
-    opacity: 0;
-    transform: translateX(-56px);
-  }
+.abas-arrastar[data-sentido] > main {
+  animation: aba-entra 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.abas-arrastar[data-sentido='frente'] > main {
-  animation: aba-da-direita 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.abas-arrastar[data-sentido='tras'] > main {
-  animation: aba-da-esquerda 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+.aba-saindo {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
 }
 
 @media (max-width: 899px) {
@@ -3359,4 +3355,9 @@ input[type='time']::-webkit-date-and-time-value {
   .deslizar-trilho {
     transition: none;
   }
+}
+
+/* A barra de baixo fica por cima da tela que está saindo. */
+.barra {
+  z-index: 5;
 }
