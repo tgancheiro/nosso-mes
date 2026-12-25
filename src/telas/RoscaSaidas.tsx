@@ -15,6 +15,8 @@ type Props = {
   aoFiltrar: (f: FiltroSituacao) => void
   categoria: string | null
   aoFiltrarCategoria: (c: string | null) => void
+  /** Tela de Entradas: muda os nomes (recebido, a receber) e a segunda página é por pessoa. */
+  entrada?: boolean
 }
 
 const COR = { feito: '#3f9b72', vencido: '#cf5f52', afazer: '#dba13f' }
@@ -27,7 +29,7 @@ type Modo = 'situacao' | 'categoria'
 const MODOS: Modo[] = ['situacao', 'categoria']
 
 export default function RoscaSaidas(props: Props) {
-  const { total, pago, vencido, aPagar, gastos, cores, filtro, aoFiltrar, categoria, aoFiltrarCategoria } = props
+  const { total, pago, vencido, aPagar, gastos, cores, filtro, aoFiltrar, categoria, aoFiltrarCategoria, entrada = false } = props
   const [modo, setModo] = useState<Modo>('situacao')
   const [todas, setTodas] = useState(false)
   const trilho = useRef<HTMLDivElement>(null)
@@ -46,9 +48,9 @@ export default function RoscaSaidas(props: Props) {
   }, [modo])
 
   const situacao = [
-    { chave: 'feito' as const, nome: 'Pago', valor: pago, cor: COR.feito },
+    { chave: 'feito' as const, nome: entrada ? 'Recebido' : 'Pago', valor: pago, cor: COR.feito },
     { chave: 'vencido' as const, nome: 'Vencido', valor: vencido, cor: COR.vencido },
-    { chave: 'afazer' as const, nome: 'A pagar', valor: aPagar, cor: COR.afazer },
+    { chave: 'afazer' as const, nome: entrada ? 'A receber' : 'A pagar', valor: aPagar, cor: COR.afazer },
   ]
   const porCategoria = montarFatias(gastos, cores)
   const visiveis = todas ? porCategoria : porCategoria.slice(0, 3)
@@ -99,12 +101,12 @@ export default function RoscaSaidas(props: Props) {
 
   return (
     <section className="rosca">
-      <div className="rosca-modo" role="tablist" aria-label="Como dividir as saídas">
+      <div className="rosca-modo" role="tablist" aria-label={entrada ? 'Como dividir as entradas' : 'Como dividir as saídas'}>
         <button role="tab" aria-selected={modo === 'situacao'} className={modo === 'situacao' ? 'ativo' : ''} onClick={() => ir('situacao')}>
           Situação
         </button>
         <button role="tab" aria-selected={modo === 'categoria'} className={modo === 'categoria' ? 'ativo' : ''} onClick={() => ir('categoria')}>
-          Categoria
+          {entrada ? 'Pessoa' : 'Categoria'}
         </button>
       </div>
       <div
@@ -145,7 +147,7 @@ export default function RoscaSaidas(props: Props) {
                   onClick={() => aoFiltrarCategoria(categoria === f.categoria ? null : f.categoria)}
                 >
                   <span className="rosca-cor" style={{ background: f.cor }} aria-hidden="true" />
-                  <span className="rosca-nome">{f.categoria}</span>
+                  <span className="rosca-nome">{f.categoria === OUTRAS && entrada ? 'Demais pessoas' : f.categoria}</span>
                   <strong>{reais(f.valor)}</strong>
                   <span className="rosca-pct">{porcento(f.valor, somaCat)}</span>
                 </button>
@@ -158,7 +160,7 @@ export default function RoscaSaidas(props: Props) {
                 {todas ? 'Ver só as maiores' : `Ver todas (${porCategoria.length})`}
               </button>
             ) : (
-              'Toque em uma categoria para filtrar a lista.'
+              entrada ? 'Toque em uma pessoa para filtrar a lista.' : 'Toque em uma categoria para filtrar a lista.'
             )}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { dataDeReferencia, type Lancamento } from '../dados'
+import { dataDeReferencia, titulo, type Lancamento } from '../dados'
 import { reais } from '../formato'
 
 export type Gasto = { categoria: string; valor: number }
@@ -29,6 +29,20 @@ export function gastosPrevistos(lancamentos: Lancamento[], mes: string): Gasto[]
       .filter((l) => l.tipo === 'saida' && dataDeReferencia(l).startsWith(mes))
       .map((l) => ({ categoria: nomeDaCategoria(l), valor: l.valor })),
   )
+}
+
+/** Entradas lançadas para o mês (recebidas ou não), somadas por pessoa (ou pela descrição, sem pessoa). */
+export function entradasPrevistas(lancamentos: Lancamento[], mes: string): Gasto[] {
+  return somar(
+    lancamentos
+      .filter((l) => l.tipo === 'entrada' && dataDeReferencia(l).startsWith(mes))
+      .map((l) => ({ categoria: titulo(l), valor: l.valor })),
+  )
+}
+
+/** Pessoas mudam de um mês para o outro: a cor segue a ordem de quem mais pesa no próprio mês. */
+export function coresDasPessoas(lancamentos: Lancamento[], mes: string): Map<string, string> {
+  return new Map(entradasPrevistas(lancamentos, mes).slice(0, CORES.length).map((g, i) => [g.categoria, CORES[i]]))
 }
 
 /** O que foi efetivamente pago no período: '' (tudo), '2026' (ano) ou '2026-12' (mês). */

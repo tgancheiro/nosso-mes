@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import RoscaSaidas from './RoscaSaidas'
 import IconeCategoria from './IconeCategoria'
 import { perguntar } from './Popup'
@@ -17,7 +17,7 @@ import {
 } from '../dados'
 import { dataBR, hoje, reais, semanaAtual } from '../formato'
 import { mesAtual, mudarMes, nomeDoMes } from '../painel'
-import { coresDasCategorias, gastosPrevistos, SEM_CATEGORIA } from './GraficoGastos'
+import { coresDasCategorias, coresDasPessoas, entradasPrevistas, gastosPrevistos, SEM_CATEGORIA } from './GraficoGastos'
 
 type Filtro = 'feito' | 'vencido' | 'afazer' | null
 type Periodo = 'dia' | 'semana' | null
@@ -68,7 +68,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
   const vencido = itens.filter(emAtraso).reduce((s, l) => s + falta(l), 0)
 
   const visiveis = doPeriodo.filter((l) => {
-    if (categoria && (l.categoria?.nome ?? SEM_CATEGORIA) !== categoria) return false
+    if (categoria && (entrada ? titulo(l) : (l.categoria?.nome ?? SEM_CATEGORIA)) !== categoria) return false
     if (filtro === 'feito') return totalPago(l) > 0
     if (filtro === 'vencido') return emAtraso(l)
     if (filtro === 'afazer') return situacao(l) !== 'quitado' && !emAtraso(l)
@@ -76,7 +76,7 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
   })
 
   const tituloDaLista = categoria
-    ? `Categoria: ${categoria}`
+    ? `${entrada ? 'Pessoa' : 'Categoria'}: ${categoria}`
     : filtro === 'feito'
       ? entrada
         ? 'Quem já pagou'
@@ -91,7 +91,6 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
             : 'A pagar (ainda no prazo)'
           : 'Lançamentos'
 
-  const alternar = (f: Filtro) => setFiltro(filtro === f ? null : f)
 
   function alternarPeriodo(p: Periodo) {
     if (periodo === p) return setPeriodo(null)
@@ -157,52 +156,20 @@ export default function Lista({ tipo, lancamentos, mes, aoMudarMes, aoAbrir, aoM
         </p>
       )}
 
-      {itens.length > 0 && !entrada && (
+      {itens.length > 0 && (
         <RoscaSaidas
+          entrada={entrada}
           total={total}
           pago={pago}
           vencido={vencido}
           aPagar={Math.round((total - pago - vencido) * 100) / 100}
-          gastos={gastosPrevistos(lancamentos, mes)}
-          cores={coresDasCategorias(lancamentos)}
+          gastos={entrada ? entradasPrevistas(lancamentos, mes) : gastosPrevistos(lancamentos, mes)}
+          cores={entrada ? coresDasPessoas(lancamentos, mes) : coresDasCategorias(lancamentos)}
           filtro={filtro}
           aoFiltrar={setFiltro}
           categoria={categoria}
           aoFiltrarCategoria={setCategoria}
         />
-      )}
-      {itens.length > 0 && entrada && (
-          <section className="resumo-partes">
-            <div
-              className="painel-partes"
-              style={{ '--n': Math.max(...[pago, vencido, total - pago - vencido].map((v) => reais(v).length)) } as CSSProperties}
-            >
-              <button
-                className={filtro === 'feito' ? 'painel-feito ativo' : 'painel-feito'}
-                aria-pressed={filtro === 'feito'}
-                onClick={() => alternar('feito')}
-              >
-                <span className="painel-rotulo">{entrada ? 'Recebido' : 'Pago'}</span>
-                <strong>{reais(pago)}</strong>
-              </button>
-              <button
-                className={filtro === 'vencido' ? 'painel-vencido ativo' : 'painel-vencido'}
-                aria-pressed={filtro === 'vencido'}
-                onClick={() => alternar('vencido')}
-              >
-                <span className="painel-rotulo">Vencido</span>
-                <strong>{reais(vencido)}</strong>
-              </button>
-              <button
-                className={filtro === 'afazer' ? 'painel-falta ativo' : 'painel-falta'}
-                aria-pressed={filtro === 'afazer'}
-                onClick={() => alternar('afazer')}
-              >
-                <span className="painel-rotulo">{entrada ? 'A receber' : 'A pagar'}</span>
-                <strong>{reais(total - pago - vencido)}</strong>
-              </button>
-            </div>
-          </section>
       )}
 
       <div className="filtros-periodo">
