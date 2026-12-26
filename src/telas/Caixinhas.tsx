@@ -348,8 +348,8 @@ function Uma({ caixinha: c, categorias, aoFechar, aoMudar }: { caixinha: Caixinh
             classe="selo-tipo selo-botao fundo-saida"
             pergunta={
               r.restante > 0
-                ? `Dar quitação em “${c.nome}”? Ainda constam ${reais(r.restante)} em aberto. A meta será dada como concluída e passará para as suas conquistas.`
-                : `Dar quitação em “${c.nome}”? A meta será dada como concluída e passará para as suas conquistas.`
+                ? `Dar quitação em “${c.nome}”? Ainda constam ${reais(r.restante)} em aberto. A meta será dada como concluída e passará para as suas conquistas. A quitação não cria nenhuma saída: se você pagou algum valor, registre antes em “Registrar abatimento”.`
+                : `Dar quitação em “${c.nome}”? A meta será dada como concluída e passará para as suas conquistas. A quitação não cria nenhuma saída: se você pagou algum valor, registre antes em “Registrar abatimento”.`
             }
             confirmar="Sim, dar quitação"
             classeConfirmar="botao fundo-entrada"
