@@ -15,6 +15,7 @@ import SaldoTela from './SaldoTela'
 import Anual from './Anual'
 import Voz from './Voz'
 import Pendentes from './Pendentes'
+import Atrasados from './Atrasados'
 import type { Entendido } from '../voz'
 
 type Aba = 'inicio' | 'entradas' | 'saidas' | 'ano'
@@ -25,6 +26,7 @@ type Sobreposta =
   | { tela: 'lancar'; tipo: Tipo | null; falado?: Entendido }
   | { tela: 'voz' }
   | { tela: 'pendentes'; tipo: Tipo }
+  | { tela: 'atrasados' }
   | { tela: 'detalhe'; id: string }
   | { tela: 'editar'; id: string }
   | { tela: 'relatorio'; chave: string }
@@ -346,6 +348,16 @@ export default function Principal({ casa, membros, meuId }: Props) {
       />
     )
 
+  if (topo?.tela === 'atrasados')
+    return (
+      <Atrasados
+        lancamentos={dados.lancamentos}
+        aoFechar={voltar}
+        aoAbrir={(id) => abrir({ tela: 'detalhe', id })}
+        aoMudar={recarregar}
+      />
+    )
+
   if (topo?.tela === 'saldo')
     return (
       <SaldoTela
@@ -387,6 +399,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
             aoAbrirConfiguracoes={() => abrir({ tela: 'config' })}
             aoMudar={recarregar}
             aoAbrirPendentes={(tipo) => abrir({ tela: 'pendentes', tipo })}
+            aoAbrirAtrasados={() => abrir({ tela: 'atrasados' })}
             copiaLocal={copiaTexto}
           />
         </div>

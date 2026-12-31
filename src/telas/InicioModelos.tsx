@@ -15,6 +15,8 @@ export type DadosDoModelo = {
   atencao: Atencao[]
   aoAbrirLista: (tipo: Tipo) => void
   aoAbrirLancamento: (id: string) => void
+  /** Abre a página com todos os atrasados, de qualquer mês. */
+  aoAbrirAtrasados: () => void
   /** Chamado depois de marcar um lançamento como pago ou recebido. */
   aoMudar: () => Promise<void> | void
 }
@@ -28,7 +30,7 @@ function quando(a: Atencao): string {
 const soma = (itens: Atencao[]) => Math.round(itens.reduce((s, a) => s + a.valor, 0) * 100) / 100
 
 /** B · Duas colunas: a receber e a pagar lado a lado, e os próximos 7 dias. */
-export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista, aoAbrirLancamento }: DadosDoModelo) {
+export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista, aoAbrirLancamento, aoAbrirAtrasados }: DadosDoModelo) {
   const [todos, setTodos] = useState(false)
   const proximos = atencao.filter((a) => a.dias >= 0)
   // Tudo o que já venceu e segue em aberto, de qualquer mês, do mais antigo para o mais novo.
@@ -83,7 +85,9 @@ export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista
       </section>
       <section className="cartao">
         <div className="mb-atraso-cabeca">
-          <h2 className="titulo-secao">Atrasados</h2>
+          <button className="mb-balao" onClick={aoAbrirAtrasados}>
+            Atrasados{atrasados.length > 0 ? ` · ${atrasados.length}` : ''} ›
+          </button>
           <span className="suave">de qualquer mês</span>
         </div>
         {atrasados.length === 0 && <p className="suave">Nenhum valor em atraso.</p>}
@@ -120,6 +124,11 @@ export function ModeloB({ entradas, saidas, sobraPrevista, atencao, aoAbrirLista
         {atrasados.length > 2 && (
           <button className="botao-texto" onClick={() => setTodos(!todos)}>
             {todos ? 'Ver menos' : `Ver mais (${atrasados.length - 2})`}
+          </button>
+        )}
+        {atrasados.length > 0 && (
+          <button className="botao secundario" onClick={aoAbrirAtrasados}>
+            Abrir e dar baixa
           </button>
         )}
       </section>

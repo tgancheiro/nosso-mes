@@ -21,6 +21,7 @@ type Props = {
   mes: string
   aoMudarMes: (mes: string) => void
   aoAbrirPendentes: (tipo: Tipo) => void
+  aoAbrirAtrasados: () => void
   /** Data e hora da cópia automática guardada neste aparelho. */
   copiaLocal: string | null
   /** Abre a aba Entradas ou Saídas no mês escolhido. */
@@ -127,6 +128,7 @@ export default function Inicio(props: Props) {
     atencao,
     aoAbrirLista,
     aoAbrirLancamento,
+    aoAbrirAtrasados: props.aoAbrirAtrasados,
     aoMudar: props.aoMudar,
   }
 
