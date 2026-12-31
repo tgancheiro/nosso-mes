@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import SeletorHorario from './SeletorHorario'
+import BackupDrive from './BackupDrive'
+import type { Casa, Membro } from '../supabase'
+import type { Dados } from '../dados'
 import { guardarTelaInicial, lerTelaInicial, TELAS_INICIAIS } from '../preferencias'
 import {
   aparelho,
@@ -77,7 +80,9 @@ export function ComoLiberar({ situacao }: { situacao: 'sem-suporte' | 'bloqueado
   )
 }
 
-export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
+type Props = { casa: Casa; membros: Membro[]; dados: Dados; aoMudar: () => Promise<void> | void; aoFechar: () => void }
+
+export default function Configuracoes({ casa, membros, dados, aoMudar, aoFechar }: Props) {
   const [estado, setEstado] = useState<EstadoDosAvisos | null>(null)
   const [horario, setHorario] = useState('18:00')
   const [ocupado, setOcupado] = useState(false)
@@ -225,6 +230,8 @@ export default function Configuracoes({ aoFechar }: { aoFechar: () => void }) {
         {recado && <p className="config-recado">{recado}</p>}
         {erro && <p className="erro">{erro}</p>}
       </section>
+      <BackupDrive casa={casa} membros={membros} dados={dados} aoMudar={aoMudar} />
+
       <section className="cartao">
         <h2>Versão do aplicativo</h2>
         <p className="suave">

@@ -10,6 +10,7 @@ import Lista from './Lista'
 import Detalhe from './Detalhe'
 import Caixinhas from './Caixinhas'
 import Configuracoes from './Configuracoes'
+import { temRetornoDoDrive } from '../retornoDrive'
 import Relatorio from './Relatorio'
 import SaldoTela from './SaldoTela'
 import Anual from './Anual'
@@ -171,7 +172,8 @@ export default function Principal({ casa, membros, meuId }: Props) {
     }
   }, [])
   // Pilha de telas abertas por cima da aba: "Voltar" retorna para a anterior.
-  const [pilha, setPilha] = useState<Sobreposta[]>([])
+  // Quem volta do Google depois de autorizar o backup cai direto em Configurações, onde a ligação é concluída.
+  const [pilha, setPilha] = useState<Sobreposta[]>(() => (temRetornoDoDrive() ? [{ tela: 'config' }] : []))
   const [mes, setMes] = useState(mesAtual())
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState('')
@@ -370,7 +372,7 @@ export default function Principal({ casa, membros, meuId }: Props) {
       />
     )
 
-  if (topo?.tela === 'config') return <Configuracoes aoFechar={voltar} />
+  if (topo?.tela === 'config') return <Configuracoes casa={casa} membros={membros} dados={dados} aoMudar={recarregar} aoFechar={voltar} />
   if (topo?.tela === 'caixinhas') return <Caixinhas caixinhas={dados.caixinhas ?? []} categorias={dados.categorias} aoFechar={voltar} aoMudar={recarregar} />
 
   const abrirDetalhe = (id: string) => abrir({ tela: 'detalhe', id })
