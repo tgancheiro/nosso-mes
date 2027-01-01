@@ -64,13 +64,21 @@ export async function ligarAvisos(horario: string): Promise<void> {
   if (permissao !== 'granted') throw new Error('bloqueado')
   const { data: chave, error: erroChave } = await supabase.functions.invoke('avisos', { method: 'GET' })
   if (erroChave || !chave?.chave) throw new Error('Não consegui falar com o servidor de avisos. Tente de novo em instantes.')
-  let inscricao = await r.pushManager.getSubscription()
-  // Inscrição antiga feita com outra chave não serve: refaz.
-  if (inscricao && paraBase64Url(inscricao.options.applicationServerKey) !== chave.chave) {
-    await inscricao.unsubscribe()
-    inscricao = null
+  let inscricao: PushSubscription | null
+  try {
+    inscricao = await r.pushManager.getSubscription()
+    // Inscrição antiga feita com outra chave não serve: refaz.
+    if (inscricao && paraBase64Url(inscricao.options.applicationServerKey) !== chave.chave) {
+      await inscricao.unsubscribe()
+      inscricao = null
+    }
+    inscricao ??= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deBase64Url(chave.chave) })
+  } catch {
+    // Acontece em navegadores embutidos em outros programas, que não têm serviço de notificações.
+    throw new Error(
+      'Este navegador não consegue receber notificações. No computador, abra o Nosso Mês no Chrome ou no Edge; no celular, use o aplicativo instalado na tela inicial.',
+    )
   }
-  inscricao ??= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deBase64Url(chave.chave) })
   const { error } = await supabase.from('avisos_push').upsert(
     {
       endpoint: inscricao.endpoint,
