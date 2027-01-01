@@ -74,10 +74,17 @@ export async function ligarAvisos(horario: string): Promise<void> {
     }
     inscricao ??= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deBase64Url(chave.chave) })
   } catch {
-    // Acontece em navegadores embutidos em outros programas, que não têm serviço de notificações.
-    throw new Error(
-      'Este navegador não consegue receber notificações. No computador, abra o Nosso Mês no Chrome ou no Edge; no celular, use o aplicativo instalado na tela inicial.',
-    )
+    // A leitura da inscrição guardada falhou (acontece quando o navegador perdeu o registro antigo):
+    // tenta criar uma inscrição nova direto.
+    try {
+      inscricao = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deBase64Url(chave.chave) })
+    } catch (e) {
+      const detalhe = e instanceof Error ? e.message : String(e)
+      throw new Error(
+        'Este navegador não conseguiu ligar as notificações. Feche o Nosso Mês, abra de novo e tente outra vez; ' +
+          `se continuar, abra pelo Chrome ou pelo Edge, numa aba comum. (Resposta do navegador: ${detalhe})`,
+      )
+    }
   }
   const { error } = await supabase.from('avisos_push').upsert(
     {
