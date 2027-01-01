@@ -109,6 +109,16 @@ export default function BackupDrive({ casa, membros, dados, aoMudar }: Props) {
 
   const travado = ocupado !== ''
 
+  async function confirmarConexao() {
+    const sim = await perguntar(
+      'Conectar ao Google Drive?\n\nVocê vai sair do aplicativo por um instante para escolher a conta Google e dar a permissão. ' +
+        'Depois disso, uma cópia dos dados desta casa passa a ser gravada sozinha numa pasta desse Drive, de hora em hora, sempre que algo mudar. ' +
+        'Nada é apagado nem alterado no aplicativo.',
+      'Sim, conectar',
+    )
+    if (sim) executar('Abrindo o Google…', conectarDrive)
+  }
+
   return (
     <section className="cartao">
       <h2>Backup no Google Drive</h2>
@@ -125,7 +135,7 @@ export default function BackupDrive({ casa, membros, dados, aoMudar }: Props) {
       {estado?.configurado && !estado.conectado && (
         <>
           <p className="config-situacao">Desligado nesta casa</p>
-          <button className="botao" disabled={travado} onClick={() => executar('Abrindo o Google…', conectarDrive)}>
+          <button className="botao" disabled={travado} onClick={confirmarConexao}>
             Conectar ao Google Drive
           </button>
           <p className="suave">
@@ -143,19 +153,25 @@ export default function BackupDrive({ casa, membros, dados, aoMudar }: Props) {
               : `Ligado${estado.conta ? ` na conta ${estado.conta}` : ''} · último backup em ${quando(estado.ultimoBackup)}`}
           </p>
           {estado.erro && (
-            <button className="botao" disabled={travado} onClick={() => executar('Abrindo o Google…', conectarDrive)}>
+            <button className="botao" disabled={travado} onClick={confirmarConexao}>
               Conectar de novo
             </button>
           )}
           <button
             className="botao secundario"
             disabled={travado}
-            onClick={() =>
-              executar('Gravando no Drive…', async () => {
-                setEstado(await backupAgora())
-                return 'Backup gravado no Google Drive agora.'
-              })
-            }
+            onClick={async () => {
+              const sim = await perguntar(
+                'Fazer um backup agora?\n\nOs dados da casa, como estão neste momento, são gravados no Google Drive. ' +
+                  'Se já existe um backup de hoje, ele é substituído por este; os backups dos outros dias não mudam. Nada é alterado no aplicativo.',
+                'Sim, gravar',
+              )
+              if (sim)
+                executar('Gravando no Drive…', async () => {
+                  setEstado(await backupAgora())
+                  return 'Backup gravado no Google Drive agora.'
+                })
+            }}
           >
             Fazer backup agora
           </button>

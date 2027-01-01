@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import SeletorHorario from './SeletorHorario'
 import BackupDrive from './BackupDrive'
+import { perguntar } from './Popup'
 import type { Casa, Membro } from '../supabase'
 import type { Dados } from '../dados'
 import { guardarTelaInicial, lerTelaInicial, TELAS_INICIAIS } from '../preferencias'
@@ -184,9 +185,18 @@ export default function Configuracoes({ casa, membros, dados, aoMudar, aoFechar 
               <SeletorHorario
                 valor={horario}
                 desabilitado={ocupado}
-                aoMudar={(novo) => {
+                aoMudar={async (novo) => {
+                  if (!ligado) return setHorario(novo)
+                  const anterior = horario
                   setHorario(novo)
-                  if (ligado) executar(() => mudarHorarioDosAvisos(novo), `Horário alterado para ${novo}.`)
+                  if (
+                    await perguntar(
+                      `Mudar o horário do aviso para ${novo}?\n\nA partir de agora a notificação diária deste aparelho chega às ${novo}, e não mais às ${anterior}.`,
+                      'Sim, mudar',
+                    )
+                  )
+                    executar(() => mudarHorarioDosAvisos(novo), `Horário alterado para ${novo}.`)
+                  else setHorario(anterior)
                 }}
               />
             </div>
@@ -198,11 +208,17 @@ export default function Configuracoes({ casa, membros, dados, aoMudar, aoFechar 
                 <button
                   className="botao secundario"
                   disabled={ocupado}
-                  onClick={() => executar(testarAvisos, 'Teste enviado. A notificação deve chegar em alguns segundos.')}
+                  onClick={async () => {
+                    if (await perguntar('Enviar um aviso de teste?\n\nUma notificação de teste chega neste aparelho em alguns segundos. Nada é alterado nos seus dados.', 'Sim, enviar'))
+                      executar(testarAvisos, 'Teste enviado. A notificação deve chegar em alguns segundos.')
+                  }}
                 >
                   Enviar um aviso de teste
                 </button>
-                <button className="botao-texto perigo" disabled={ocupado} onClick={() => executar(desligarAvisos, 'Notificações desligadas.')}>
+                <button className="botao-texto perigo" disabled={ocupado} onClick={async () => {
+                  if (await perguntar('Desligar as notificações?\n\nEste aparelho deixa de receber o aviso diário das contas que vencem no dia seguinte. Os outros aparelhos da casa não mudam, e dá para ligar de novo quando quiser.', 'Sim, desligar'))
+                    executar(desligarAvisos, 'Notificações desligadas.')
+                }}>
                   Desligar notificações
                 </button>
               </>
@@ -210,7 +226,10 @@ export default function Configuracoes({ casa, membros, dados, aoMudar, aoFechar 
               <button
                 className="botao"
                 disabled={ocupado}
-                onClick={() => executar(() => ligarAvisos(horario), 'Notificações ligadas. Toque em "Enviar um aviso de teste" para conferir.')}
+                onClick={async () => {
+                  if (await perguntar(`Ligar as notificações?\n\nTodo dia às ${horario} este aparelho vai receber um aviso com as contas que vencem no dia seguinte. O celular pode pedir a sua permissão em seguida.`, 'Sim, ligar'))
+                    executar(() => ligarAvisos(horario), 'Notificações ligadas. Toque em "Enviar um aviso de teste" para conferir.')
+                }}
               >
                 {ocupado ? 'Ligando…' : 'Ligar notificações'}
               </button>
@@ -238,7 +257,10 @@ export default function Configuracoes({ casa, membros, dados, aoMudar, aoFechar 
           Esta versão é de <strong>{new Date(__VERSAO__).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</strong>.
           Se uma novidade não apareceu, toque no botão para buscar a versão mais nova.
         </p>
-        <button className="botao secundario" disabled={atualizando} onClick={atualizarApp}>
+        <button className="botao secundario" disabled={atualizando} onClick={async () => {
+          if (await perguntar('Atualizar o aplicativo?\n\nO aplicativo busca a versão mais nova e abre de novo. Seus dados não são alterados, mas algo que esteja sendo digitado e ainda não foi salvo se perde.', 'Sim, atualizar'))
+            atualizarApp()
+        }}>
           {atualizando ? 'Atualizando…' : 'Atualizar o aplicativo'}
         </button>
       </section>
