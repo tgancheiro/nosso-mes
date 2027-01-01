@@ -3,3 +3,6 @@ dist
 .env
 .env.local
 importacao
+
+# Chave do Google (nunca publicar)
+client_secret*.json
